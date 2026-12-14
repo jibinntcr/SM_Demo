@@ -26,6 +26,7 @@ import {
 import {
   ALL_POSTS,
   BRAND_INFO,
+  COLLAGE_POSTS,
   PHOTO_LIBRARY,
   POSTER_FORMATS,
   PlatformKey,
@@ -36,7 +37,7 @@ import {
   VAULT_POSTS,
 } from '@/data/campaignData';
 import { PosterCanvas } from '@/components/PosterCanvas';
-import { FitMode } from '@/utils/posterRenderer';
+import { CollageLayout, FitMode } from '@/utils/posterRenderer';
 import {
   downloadCalendarCSV,
   downloadPostPackZip,
@@ -50,6 +51,8 @@ interface PostCustomization {
   focalY: number;
   theme: PosterTheme;
   fitMode: FitMode;
+  collageLayout: CollageLayout;
+  collagePhotoIds: string[];
   headline: string;
   subtitle: string;
   showSubtitle: boolean;
@@ -86,6 +89,8 @@ function buildInitialState(): Record<string, PostCustomization> {
       focalY: ph.defaultFocalY,
       theme: post.defaultTheme,
       fitMode: 'smart',
+      collageLayout: post.defaultCollageLayout || 'single',
+      collagePhotoIds: post.defaultCollagePhotoIds || [ph.id, 'p01', 'v04', 'v10'],
       headline: post.poster.headline,
       subtitle: post.poster.subtitle,
       showSubtitle: true,
@@ -100,6 +105,8 @@ function buildInitialState(): Record<string, PostCustomization> {
 
 export function CalendarStudio() {
   const [activeTab, setActiveTab] = useState<'week1' | 'week2' | 'repo'>('week1');
+  const [repoFilter, setRepoFilter] = useState<'all' | 'collages' | 'single'>('all');
+  const [activeCollageSlot, setActiveCollageSlot] = useState<number>(0);
   const [selectedPostId, setSelectedPostId] = useState<string>(ALL_POSTS[0].id);
   const [selectedFormatId, setSelectedFormatId] = useState<PosterFormatId>('ig-square');
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformKey>('linkedin');
@@ -142,6 +149,12 @@ export function CalendarStudio() {
                 focalY: typeof item.focalY === 'number' ? item.focalY : base[item.postId].focalY,
                 theme: (item.theme as PosterTheme) ?? base[item.postId].theme,
                 fitMode: (item.fitMode as FitMode) ?? base[item.postId].fitMode,
+                collageLayout:
+                  (item.collageLayout as CollageLayout) ?? base[item.postId].collageLayout,
+                collagePhotoIds:
+                  Array.isArray(item.collagePhotoIds) && item.collagePhotoIds.length > 0
+                    ? item.collagePhotoIds
+                    : base[item.postId].collagePhotoIds,
                 headline: item.headline ?? base[item.postId].headline,
                 subtitle: item.subtitle ?? base[item.postId].subtitle,
                 showSubtitle:
@@ -187,9 +200,15 @@ export function CalendarStudio() {
     }, 350);
   }, []);
 
+  const filteredRepoPosts = useMemo(() => {
+    if (repoFilter === 'collages') return COLLAGE_POSTS;
+    if (repoFilter === 'single') return VAULT_POSTS.filter((p) => !p.id.startsWith('collage-'));
+    return VAULT_POSTS;
+  }, [repoFilter]);
+
   const activeList = useMemo(
-    () => (activeTab === 'repo' ? VAULT_POSTS : SCHEDULED_POSTS),
-    [activeTab]
+    () => (activeTab === 'repo' ? filteredRepoPosts : SCHEDULED_POSTS),
+    [activeTab, filteredRepoPosts]
   );
 
   const currentIndex = useMemo(
@@ -278,11 +297,20 @@ export function CalendarStudio() {
     updatePostCustom(postId, { status: next });
   };
 
+  const resolveCollagePhotos = useCallback((ids: string[]) => {
+    return ids.map((id) => {
+      const ph = PHOTO_LIBRARY.find((p) => p.id === id) || PHOTO_LIBRARY[0];
+      return { src: ph.src, focalX: ph.defaultFocalX, focalY: ph.defaultFocalY };
+    });
+  }, []);
+
   const posterOptions = useMemo(
     () => ({
       format: currentFormat,
       theme: currentCustom.theme,
       fitMode: currentCustom.fitMode || 'smart',
+      collageLayout: currentCustom.collageLayout || 'single',
+      collagePhotos: resolveCollagePhotos(currentCustom.collagePhotoIds || [currentPhoto.id]),
       photoSrc: currentPhoto.src,
       focalX: currentCustom.focalX,
       focalY: currentCustom.focalY,
@@ -292,7 +320,7 @@ export function CalendarStudio() {
       eventTag: currentCustom.eventTag,
       website: currentCustom.website,
     }),
-    [currentFormat, currentCustom, currentPhoto]
+    [currentFormat, currentCustom, currentPhoto, resolveCollagePhotos]
   );
 
   const platformData = currentPost.platforms[selectedPlatform];
@@ -342,11 +370,11 @@ export function CalendarStudio() {
   const handleDownloadSectionZip = async () => {
     const targetPosts =
       activeTab === 'repo'
-        ? VAULT_POSTS
+        ? filteredRepoPosts
         : SCHEDULED_POSTS.filter((p) => p.week === (activeTab === 'week2' ? 2 : 1));
     const label =
       activeTab === 'repo'
-        ? `Unscheduled_Repo_${currentFormat.id}`
+        ? `Unscheduled_Repo_${repoFilter}_${currentFormat.id}`
         : `Week${activeTab === 'week2' ? 2 : 1}_${currentFormat.id}`;
     setExportState({
       active: true,
@@ -366,6 +394,8 @@ export function CalendarStudio() {
             focalY: c.focalY,
             theme: c.theme,
             fitMode: c.fitMode || 'smart',
+            collageLayout: c.collageLayout || 'single',
+            collagePhotos: resolveCollagePhotos(c.collagePhotoIds || [ph.id]),
             headline: c.headline,
             subtitle: c.subtitle,
             showSubtitle: c.showSubtitle,
@@ -400,7 +430,7 @@ export function CalendarStudio() {
                   GITEX Global 2026 — PR Content Calendar
                 </span>
                 <span className="rounded-full bg-[#ECE9F8] px-2.5 py-0.5 text-[11px] font-bold text-[#6B2FF5]">
-                  47 Photos • 16 Repo Posters
+                  80 Photos • 61 Repo (12 Collages)
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
@@ -449,7 +479,7 @@ export function CalendarStudio() {
             >
               <FolderArchive className="h-3.5 w-3.5" />
               {activeTab === 'repo'
-                ? `Download Repo (16 × ${currentFormat.shortLabel})`
+                ? `Download ${filteredRepoPosts.length} Repo (${currentFormat.shortLabel})`
                 : `Download Week ${activeTab === 'week2' ? 2 : 1} (${currentFormat.shortLabel})`}
             </button>
           </div>
@@ -517,7 +547,7 @@ export function CalendarStudio() {
                   }`}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  Poster Repo • 16 Unscheduled
+                  Poster Repo • {VAULT_POSTS.length} Unscheduled
                 </button>
               </div>
               <span className="hidden text-xs font-medium text-[#64607D] xl:inline">
@@ -537,7 +567,7 @@ export function CalendarStudio() {
               </button>
               <span className="px-2 text-xs font-bold text-[#64607D]">
                 {activeTab === 'repo'
-                  ? `Repo ${Math.max(1, VAULT_POSTS.findIndex((p) => p.id === selectedPostId) + 1)} / ${VAULT_POSTS.length}`
+                  ? `Repo ${Math.max(1, filteredRepoPosts.findIndex((p) => p.id === selectedPostId) + 1)} / ${filteredRepoPosts.length}`
                   : `Post ${Math.max(1, SCHEDULED_POSTS.findIndex((p) => p.id === selectedPostId) + 1)} / ${SCHEDULED_POSTS.length}`}
               </span>
               <button
@@ -551,45 +581,101 @@ export function CalendarStudio() {
           </div>
 
           {activeTab === 'repo' ? (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-8">
-              {VAULT_POSTS.map((post) => {
-                const active = post.id === selectedPostId;
-                const c = customizations[post.id];
-                const ph = PHOTO_LIBRARY.find((p) => p.id === c.photoId) || PHOTO_LIBRARY[0];
-                return (
-                  <button
-                    key={post.id}
-                    onClick={() => selectPost(post)}
-                    className={`group flex flex-col gap-1.5 rounded-xl border p-2 text-left transition-all ${
-                      active
-                        ? 'border-[#6B2FF5] bg-white shadow-md shadow-[#6B2FF5]/15 ring-2 ring-[#6B2FF5]/20'
-                        : 'border-[#17152B]/8 bg-[#FAF9FE] hover:border-[#6B2FF5]/35 hover:bg-white'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-extrabold text-[#6B2FF5]">
-                        {post.dateDisplay}
-                      </span>
-                      <span className="rounded bg-[#ECE9F8] px-1.5 py-0.5 text-[9px] font-bold text-[#64607D]">
-                        No Date
-                      </span>
-                    </div>
-                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-[#17152B]/5">
-                      <img
-                        src={ph.src}
-                        alt={c.headline}
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                        style={{
-                          objectPosition: `${c.focalX * 100}% ${c.focalY * 100}%`,
-                        }}
-                      />
-                    </div>
-                    <div className="truncate text-[11px] font-bold text-[#17152B]">
-                      {c.headline}
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex rounded-xl bg-[#F6F5FB] p-1">
+                  {(
+                    [
+                      { id: 'all', label: `All Repo (${VAULT_POSTS.length})` },
+                      { id: 'collages', label: `Multi-Photo Collages (${COLLAGE_POSTS.length})` },
+                      {
+                        id: 'single',
+                        label: `Single PR Posters (${VAULT_POSTS.length - COLLAGE_POSTS.length})`,
+                      },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      onClick={() => setRepoFilter(f.id)}
+                      className={`rounded-lg px-3 py-1 text-[11px] font-bold transition ${
+                        repoFilter === f.id
+                          ? 'bg-white text-[#6B2FF5] shadow-sm'
+                          : 'text-[#64607D] hover:text-[#17152B]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-[11px] font-medium text-[#64607D]">
+                  Scroll to browse all {filteredRepoPosts.length} unscheduled posters — assign dates later
+                </span>
+              </div>
+
+              <div className="grid max-h-[300px] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-8">
+                {filteredRepoPosts.map((post) => {
+                  const active = post.id === selectedPostId;
+                  const c = customizations[post.id];
+                  const ph = PHOTO_LIBRARY.find((p) => p.id === c.photoId) || PHOTO_LIBRARY[0];
+                  const isCollage = c.collageLayout && c.collageLayout !== 'single';
+                  return (
+                    <button
+                      key={post.id}
+                      onClick={() => selectPost(post)}
+                      className={`group flex flex-col gap-1.5 rounded-xl border p-2 text-left transition-all ${
+                        active
+                          ? 'border-[#6B2FF5] bg-white shadow-md shadow-[#6B2FF5]/15 ring-2 ring-[#6B2FF5]/20'
+                          : 'border-[#17152B]/8 bg-[#FAF9FE] hover:border-[#6B2FF5]/35 hover:bg-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="truncate text-[10px] font-extrabold text-[#6B2FF5]">
+                          {post.dateDisplay}
+                        </span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                            isCollage
+                              ? 'bg-[#6B2FF5] text-white'
+                              : 'bg-[#ECE9F8] text-[#64607D]'
+                          }`}
+                        >
+                          {isCollage ? c.collageLayout.replace('collage-', '') + 'P' : 'No Date'}
+                        </span>
+                      </div>
+                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-[#17152B]/5">
+                        {isCollage && c.collagePhotoIds?.length >= 2 ? (
+                          <div className="grid h-full w-full grid-cols-2 gap-[1.5px] bg-[#17152B]/20">
+                            {c.collagePhotoIds.slice(0, 4).map((cid, idx) => {
+                              const cph =
+                                PHOTO_LIBRARY.find((p) => p.id === cid) || PHOTO_LIBRARY[0];
+                              return (
+                                <img
+                                  key={`${cid}_${idx}`}
+                                  src={cph.src}
+                                  alt=""
+                                  className="h-full w-full object-cover"
+                                />
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <img
+                            src={ph.src}
+                            alt={c.headline}
+                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                            style={{
+                              objectPosition: `${c.focalX * 100}% ${c.focalY * 100}%`,
+                            }}
+                          />
+                        )}
+                      </div>
+                      <div className="truncate text-[11px] font-bold text-[#17152B]">
+                        {c.headline}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
@@ -904,7 +990,7 @@ export function CalendarStudio() {
                       }`}
                     >
                       <ImageIcon className="h-3.5 w-3.5" />
-                      All 47 Photos
+                      All {PHOTO_LIBRARY.length} Photos
                     </button>
                   </div>
                   <button
@@ -942,36 +1028,80 @@ export function CalendarStudio() {
                     })}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FAF9FE] px-3.5 py-2.5">
-                    <div>
-                      <span className="text-xs font-bold text-[#17152B]">Photo Framing</span>
-                      <p className="text-[11px] text-[#64607D]">
-                        Smart Fit automatically frames wide/tall photos so nothing is cut off
-                      </p>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FAF9FE] px-3.5 py-2.5">
+                      <div>
+                        <span className="text-xs font-bold text-[#17152B]">Collage Layout</span>
+                        <p className="text-[10px] text-[#64607D]">
+                          Single photo or 2 / 3 / 4-photo grid
+                        </p>
+                      </div>
+                      <div className="flex rounded-xl bg-white p-1 ring-1 ring-[#17152B]/10">
+                        {(
+                          [
+                            { id: 'single', label: '1P' },
+                            { id: 'collage-2', label: '2P' },
+                            { id: 'collage-3', label: '3P' },
+                            { id: 'collage-4', label: '4P' },
+                          ] as { id: CollageLayout; label: string }[]
+                        ).map((l) => {
+                          const active = (currentCustom.collageLayout || 'single') === l.id;
+                          return (
+                            <button
+                              key={l.id}
+                              onClick={() => {
+                                const curIds = [...(currentCustom.collagePhotoIds || [currentCustom.photoId])];
+                                const fallbacks = ['p01', 'v04', 'v10', 'v42'];
+                                while (curIds.length < 4) curIds.push(fallbacks[curIds.length % 4]);
+                                updateCurrentCustom({
+                                  collageLayout: l.id,
+                                  collagePhotoIds: curIds,
+                                });
+                              }}
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                                active
+                                  ? 'bg-[#6B2FF5] text-white shadow-sm'
+                                  : 'text-[#64607D] hover:text-[#17152B]'
+                              }`}
+                            >
+                              {l.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div className="flex rounded-xl bg-white p-1 ring-1 ring-[#17152B]/10">
-                      {(
-                        [
-                          { id: 'smart', label: 'Smart Fit (Auto)' },
-                          { id: 'contain', label: 'Full Photo (No Crop)' },
-                          { id: 'cover', label: 'Fill Frame' },
-                        ] as { id: FitMode; label: string }[]
-                      ).map((m) => {
-                        const active = (currentCustom.fitMode || 'smart') === m.id;
-                        return (
-                          <button
-                            key={m.id}
-                            onClick={() => updateCurrentCustom({ fitMode: m.id })}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                              active
-                                ? 'bg-[#6B2FF5] text-white shadow-sm'
-                                : 'text-[#64607D] hover:text-[#17152B]'
-                            }`}
-                          >
-                            {m.label}
-                          </button>
-                        );
-                      })}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FAF9FE] px-3.5 py-2.5">
+                      <div>
+                        <span className="text-xs font-bold text-[#17152B]">Photo Framing</span>
+                        <p className="text-[10px] text-[#64607D]">
+                          Smart Fit prevents cutoffs
+                        </p>
+                      </div>
+                      <div className="flex rounded-xl bg-white p-1 ring-1 ring-[#17152B]/10">
+                        {(
+                          [
+                            { id: 'smart', label: 'Smart' },
+                            { id: 'contain', label: 'Full' },
+                            { id: 'cover', label: 'Fill' },
+                          ] as { id: FitMode; label: string }[]
+                        ).map((m) => {
+                          const active = (currentCustom.fitMode || 'smart') === m.id;
+                          return (
+                            <button
+                              key={m.id}
+                              onClick={() => updateCurrentCustom({ fitMode: m.id })}
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                                active
+                                  ? 'bg-[#6B2FF5] text-white shadow-sm'
+                                  : 'text-[#64607D] hover:text-[#17152B]'
+                              }`}
+                            >
+                              {m.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1034,19 +1164,63 @@ export function CalendarStudio() {
 
               {editorTab === 'photo' && (
                 <div className="space-y-3">
+                  {currentCustom.collageLayout && currentCustom.collageLayout !== 'single' && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#ECE9F8]/60 px-3 py-2">
+                      <span className="text-xs font-bold text-[#17152B]">
+                        Editing Collage Tile:
+                      </span>
+                      <div className="flex gap-1.5">
+                        {Array.from({
+                          length:
+                            currentCustom.collageLayout === 'collage-2'
+                              ? 2
+                              : currentCustom.collageLayout === 'collage-3'
+                              ? 3
+                              : 4,
+                        }).map((_, idx) => (
+                          <button
+                            key={idx}
+                            onClick={() => setActiveCollageSlot(idx)}
+                            className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                              activeCollageSlot === idx
+                                ? 'bg-[#6B2FF5] text-white'
+                                : 'bg-white text-[#17152B]'
+                            }`}
+                          >
+                            Tile {idx + 1}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="grid max-h-[210px] grid-cols-6 gap-2 overflow-y-auto pr-1 sm:grid-cols-8">
                     {PHOTO_LIBRARY.map((photo) => {
-                      const active = currentCustom.photoId === photo.id;
+                      const isCollage =
+                        currentCustom.collageLayout && currentCustom.collageLayout !== 'single';
+                      const active = isCollage
+                        ? (currentCustom.collagePhotoIds || [])[activeCollageSlot] === photo.id
+                        : currentCustom.photoId === photo.id;
                       return (
                         <button
                           key={photo.id}
-                          onClick={() =>
-                            updateCurrentCustom({
-                              photoId: photo.id,
-                              focalX: photo.defaultFocalX,
-                              focalY: photo.defaultFocalY,
-                            })
-                          }
+                          onClick={() => {
+                            if (isCollage) {
+                              const nextIds = [...(currentCustom.collagePhotoIds || [currentCustom.photoId])];
+                              while (nextIds.length <= activeCollageSlot) nextIds.push(photo.id);
+                              nextIds[activeCollageSlot] = photo.id;
+                              updateCurrentCustom({
+                                collagePhotoIds: nextIds,
+                                ...(activeCollageSlot === 0 ? { photoId: photo.id } : {}),
+                              });
+                            } else {
+                              updateCurrentCustom({
+                                photoId: photo.id,
+                                focalX: photo.defaultFocalX,
+                                focalY: photo.defaultFocalY,
+                              });
+                            }
+                          }}
                           title={photo.label}
                           className={`relative aspect-square overflow-hidden rounded-xl border-2 transition ${
                             active

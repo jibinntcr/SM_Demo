@@ -11,6 +11,8 @@ export interface StoredPostCustomization {
   focalY: number;
   theme: string;
   fitMode: string;
+  collageLayout?: 'single' | 'collage-2' | 'collage-3' | 'collage-4';
+  collagePhotoIds?: string[];
   headline: string;
   subtitle: string;
   showSubtitle: boolean;
@@ -32,6 +34,8 @@ function buildDefaultDocs(): StoredPostCustomization[] {
       focalY: ph.defaultFocalY,
       theme: post.defaultTheme,
       fitMode: 'smart',
+      collageLayout: post.defaultCollageLayout || 'single',
+      collagePhotoIds: post.defaultCollagePhotoIds || [ph.id],
       headline: post.poster.headline,
       subtitle: post.poster.subtitle,
       showSubtitle: true,

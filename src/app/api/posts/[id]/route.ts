@@ -9,6 +9,8 @@ const ALLOWED_FIELDS = new Set([
   'focalY',
   'theme',
   'fitMode',
+  'collageLayout',
+  'collagePhotoIds',
   'headline',
   'subtitle',
   'showSubtitle',

@@ -36,6 +36,8 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({ options, className =
     options.format.id,
     options.theme,
     options.fitMode,
+    options.collageLayout,
+    JSON.stringify(options.collagePhotos || []),
     options.photoSrc,
     options.focalX,
     options.focalY,

@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { POSTER_FORMATS, PosterFormat, PosterTheme, ScheduledPost } from '../data/campaignData';
-import { FitMode, PosterRenderOptions, renderPosterToCanvas } from './posterRenderer';
+import { CollageLayout, FitMode, PosterRenderOptions, renderPosterToCanvas } from './posterRenderer';
 
 export function triggerBlobDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -97,6 +97,8 @@ export async function downloadWeekPackZip(
     focalY: number;
     theme: PosterTheme;
     fitMode?: FitMode;
+    collageLayout?: CollageLayout;
+    collagePhotos?: { src: string; focalX?: number; focalY?: number }[];
     headline: string;
     subtitle: string;
     showSubtitle: boolean;

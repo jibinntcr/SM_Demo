@@ -40,7 +40,7 @@ export interface PlatformCopy {
 }
 
 export interface ScheduledPost {
-  id: string; // e.g., 'd01-am' or 'repo-01'
+  id: string; // e.g., 'd01-am', 'repo-01', or 'collage-01'
   week: 0 | 1 | 2; // 0 = Unscheduled Repo
   dayNumber: number; // 1..14 for scheduled, 0 for repo
   slot: 'AM' | 'PM' | 'REPO';
@@ -52,6 +52,8 @@ export interface ScheduledPost {
   photoId: string;
   bonusPhotoId?: string;
   defaultTheme: PosterTheme;
+  defaultCollageLayout?: 'single' | 'collage-2' | 'collage-3' | 'collage-4';
+  defaultCollagePhotoIds?: string[];
   poster: {
     headline: string;
     subtitle: string;
@@ -168,6 +170,39 @@ export const PHOTO_LIBRARY: PhotoAsset[] = [
   { id: 'v14', filename: 'vault_14.jpg', src: '/photos/vault_14.jpg', label: 'GITEX Global Dubai 2026 Stage & Crowd', orientation: 'portrait', defaultFocalX: 0.48, defaultFocalY: 0.4 },
   { id: 'v15', filename: 'vault_15.jpg', src: '/photos/vault_15.jpg', label: 'Inside The GITEX Summit Glowing Lounge', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.4 },
   { id: 'v16', filename: 'vault_16.jpg', src: '/photos/vault_16.jpg', label: 'GITEX Summit Main-Stage Innovation Showcase', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.42 },
+  { id: 'v17', filename: 'vault_17.jpg', src: '/photos/vault_17.jpg', label: 'Infinio Leadership on Flight to Dubai', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.35 },
+  { id: 'v18', filename: 'vault_18.jpg', src: '/photos/vault_18.jpg', label: 'Dubai Waterfront Night Portrait', orientation: 'landscape', defaultFocalX: 0.45, defaultFocalY: 0.35 },
+  { id: 'v19', filename: 'vault_19.jpg', src: '/photos/vault_19.jpg', label: 'Golden Reflections — Downtown Dubai', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v20', filename: 'vault_20.jpg', src: '/photos/vault_20.jpg', label: 'Executive Portrait at Dubai Promenade', orientation: 'landscape', defaultFocalX: 0.42, defaultFocalY: 0.38 },
+  { id: 'v21', filename: 'vault_21.jpg', src: '/photos/vault_21.jpg', label: 'Dramatic Dubai Fountain Panorama', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v22', filename: 'vault_22.jpg', src: '/photos/vault_22.jpg', label: 'Burj Khalifa Plaza Night Portrait', orientation: 'landscape', defaultFocalX: 0.45, defaultFocalY: 0.35 },
+  { id: 'v23', filename: 'vault_23.jpg', src: '/photos/vault_23.jpg', label: 'Executive in Illuminated Light Tunnel', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.42 },
+  { id: 'v24', filename: 'vault_24.jpg', src: '/photos/vault_24.jpg', label: 'Electric Blue Illuminated Burj Khalifa', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.35 },
+  { id: 'v25', filename: 'vault_25.jpg', src: '/photos/vault_25.jpg', label: 'Dubai Mall & Illuminated Skyline Waterfront', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v26', filename: 'vault_26.jpg', src: '/photos/vault_26.jpg', label: 'Modern Architectural Plaza — Dubai Night', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v27', filename: 'vault_27.jpg', src: '/photos/vault_27.jpg', label: 'Futuristic Digital LED Atrium', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v28', filename: 'vault_28.jpg', src: '/photos/vault_28.jpg', label: 'Dubai Promenade & Skyline Lights', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v29', filename: 'vault_29.jpg', src: '/photos/vault_29.jpg', label: 'Grand Burj Khalifa Upward Architecture', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.38 },
+  { id: 'v30', filename: 'vault_30.jpg', src: '/photos/vault_30.jpg', label: 'Executive Portrait at Burj Khalifa Gardens', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v31', filename: 'vault_31.jpg', src: '/photos/vault_31.jpg', label: 'Infinio Team of 3 Night Portrait', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.35 },
+  { id: 'v32', filename: 'vault_32.jpg', src: '/photos/vault_32.jpg', label: 'Geometric Glass Tower Architecture — Dubai', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.42 },
+  { id: 'v33', filename: 'vault_33.jpg', src: '/photos/vault_33.jpg', label: 'Infinio Team of 3 — Sunny Dubai Day', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.35 },
+  { id: 'v34', filename: 'vault_34.jpg', src: '/photos/vault_34.jpg', label: 'Team of 3 at Modern Dubai Glass Facade', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.55 },
+  { id: 'v35', filename: 'vault_35.jpg', src: '/photos/vault_35.jpg', label: 'Executive Portrait at Dubai Creek', orientation: 'landscape', defaultFocalX: 0.48, defaultFocalY: 0.38 },
+  { id: 'v36', filename: 'vault_36.jpg', src: '/photos/vault_36.jpg', label: 'Minimalist Modern Architecture Courtyard', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v37', filename: 'vault_37.jpg', src: '/photos/vault_37.jpg', label: 'Executive Portrait with Dubai Creek Towers', orientation: 'landscape', defaultFocalX: 0.48, defaultFocalY: 0.38 },
+  { id: 'v38', filename: 'vault_38.jpg', src: '/photos/vault_38.jpg', label: 'Business Call Live from Dubai Waterfront', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.35 },
+  { id: 'v39', filename: 'vault_39.jpg', src: '/photos/vault_39.jpg', label: 'Traditional Abra & Modern Dubai Creek', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.48 },
+  { id: 'v40', filename: 'vault_40.jpg', src: '/photos/vault_40.jpg', label: 'Modern Digital Exhibition Gallery Space', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v41', filename: 'vault_41.jpg', src: '/photos/vault_41.jpg', label: 'Dubai Future Architecture & Skyline Sculpture', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.42 },
+  { id: 'v42', filename: 'vault_42.jpg', src: '/photos/vault_42.jpg', label: 'The GITEX Summit Giant Stage Screen', orientation: 'landscape', defaultFocalX: 0.52, defaultFocalY: 0.4 },
+  { id: 'v43', filename: 'vault_43.jpg', src: '/photos/vault_43.jpg', label: 'Packed GITEX Summit Crowd & Laser Beams', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.42 },
+  { id: 'v44', filename: 'vault_44.jpg', src: '/photos/vault_44.jpg', label: 'Executive at GITEX Global Dubai 2026 Banner', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.28 },
+  { id: 'v45', filename: 'vault_45.jpg', src: '/photos/vault_45.jpg', label: 'Wide Dramatic GITEX Summit Arena & Lights', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v46', filename: 'vault_46.jpg', src: '/photos/vault_46.jpg', label: 'Vibrant GITEX Summit Stage Diagonal View', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v47', filename: 'vault_47.jpg', src: '/photos/vault_47.jpg', label: 'Executive Seated at GITEX Global 2026 Wall', orientation: 'landscape', defaultFocalX: 0.45, defaultFocalY: 0.35 },
+  { id: 'v48', filename: 'vault_48.jpg', src: '/photos/vault_48.jpg', label: 'Live Inside GITEX Summit Illuminated Hall', orientation: 'landscape', defaultFocalX: 0.48, defaultFocalY: 0.42 },
+  { id: 'v49', filename: 'vault_49.jpg', src: '/photos/vault_49.jpg', label: 'Executive Under GITEX Summit Laser Beams', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.45 },
 ];
 
 interface RawPostSeed {
@@ -774,5 +809,205 @@ const REPO_SEEDS: RepoSeed[] = [
   },
 ];
 
-export const VAULT_POSTS: ScheduledPost[] = REPO_SEEDS.map(makeRepoPost);
+// Additional 33 curated single PR posters from Google Photos album (vault_17..vault_49)
+const EXTRA_SINGLE_SPECS: [number, string, string, PosterTheme, string, string][] = [
+  [17, 'Global Journey', 'v17', 'editorial-split', 'En Route to Innovation.', 'Infinio leadership flying to GITEX Dubai 2026'],
+  [18, 'Dubai Nights', 'v18', 'press-minimal', 'City of the Future.', 'Evening perspectives from Downtown Dubai'],
+  [19, 'Golden Reflections', 'v19', 'press-minimal', 'Clarity Meets Vision.', 'Inspired by Dubai’s iconic architectural skyline'],
+  [20, 'Executive Presence', 'v20', 'gallery-white', 'Leading With Purpose.', 'Infinio leadership on the ground in Dubai'],
+  [21, 'Dubai Showcase', 'v21', 'luminous-pr', 'Where Bold Ideas Flow.', 'Celebrating a landmark week at GITEX 2026'],
+  [22, 'Executive Night', 'v22', 'editorial-split', 'Standing Tall for 2027.', 'Infinio leadership beneath the Dubai skyline'],
+  [23, 'Forward Path', 'v23', 'luminous-pr', 'Walking Into Tomorrow.', 'Guiding enterprises through AI transformation'],
+  [24, 'Infinio Blue', 'v24', 'press-minimal', 'Electric Ambition.', 'Reaching new heights in software & AI'],
+  [25, 'Urban Scale', 'v25', 'gallery-white', 'Scale Without Limits.', 'Enterprise web, mobile & cloud engineering'],
+  [26, 'Modern Spaces', 'v26', 'press-minimal', 'Built for Modern Teams.', 'DAOZ360 • Infinitask • Infinio LMS'],
+  [27, 'Digital Experience', 'v27', 'luminous-pr', 'Immersive Digital Craft.', 'Designing products users love every day'],
+  [28, 'Night Energy', 'v28', 'press-minimal', 'Always Moving Forward.', 'Performance-driven digital growth for 2027'],
+  [29, 'Engineering Peak', 'v29', 'editorial-split', 'Precision at Every Level.', '300+ projects delivered with zero compromise'],
+  [30, 'Dubai Gardens', 'v30', 'gallery-white', 'Grounded Vision.', 'Sustainable, scalable enterprise technology'],
+  [31, 'Team Night', 'v31', 'editorial-split', 'One Team. One Mission.', 'Infinio leadership united in Dubai'],
+  [32, 'Smart Geometry', 'v32', 'gallery-white', 'Clean Architecture.', 'Structured systems built for long-term ROI'],
+  [33, 'Team Sunlight', 'v33', 'gallery-white', 'Bright Minds. Bold Goals.', 'Team Infinio exploring Dubai during GITEX'],
+  [34, 'Modern Culture', 'v34', 'editorial-split', 'People Power Innovation.', '10,000+ professionals trained since 2016'],
+  [35, 'Creek Horizon', 'v35', 'gallery-white', 'New Frontiers Ahead.', 'Expanding Infinio’s global enterprise reach'],
+  [36, 'Minimalist Craft', 'v36', 'gallery-white', 'Simplicity Scales Best.', 'Clean UX & intelligent workflow automation'],
+  [37, 'Dubai Creek', 'v37', 'editorial-split', 'Bridging Vision & Code.', 'Custom software tailored to your business'],
+  [38, 'Always Connected', 'v38', 'editorial-split', 'Client-First. Always.', 'Staying connected with teams worldwide from Dubai'],
+  [39, 'Heritage & Future', 'v39', 'press-minimal', 'Tradition Meets Tech.', 'Where timeless trust meets modern AI'],
+  [40, 'Creative Spaces', 'v40', 'luminous-pr', 'Curated Digital Worlds.', 'Thoughtful software design by Infinio'],
+  [41, 'Iconic Future', 'v41', 'gallery-white', 'Shaping Tomorrow’s Skyline.', 'Future-ready software & AI for 2027'],
+  [42, 'Summit Spotlight', 'v42', 'press-minimal', 'The GITEX Summit 2026.', 'Infinio in the room with global tech leaders'],
+  [43, 'Global Energy', 'v43', 'luminous-pr', '6,000+ Innovators Strong.', 'Live energy from the GITEX Summit floor'],
+  [44, 'GITEX Official', 'v44', 'editorial-split', 'Proudly at GITEX 2026.', 'Infinio Technology Solutions in Dubai'],
+  [45, 'Summit Arena', 'v45', 'press-minimal', 'Inside Global Innovation.', 'Bringing Dubai’s biggest AI insights home'],
+  [46, 'Main Stage', 'v46', 'luminous-pr', 'Through a New Lens.', 'The Global Reset 2027 — powered by AI'],
+  [47, 'Executive Lounge', 'v47', 'editorial-split', 'Strategic Partnerships.', 'Executive dialogues at GITEX Global 2026'],
+  [48, 'Live at GITEX', 'v48', 'press-minimal', 'In the Heart of AI.', 'Connecting software, automation & training'],
+  [49, 'Laser Spotlight', 'v49', 'luminous-pr', 'Energised for 2027.', 'Ready to accelerate your digital roadmap'],
+];
+
+const EXTRA_REPO_POSTS: ScheduledPost[] = EXTRA_SINGLE_SPECS.map(
+  ([num, pillar, photoId, theme, headline, subtitle]) =>
+    makeRepoPost({
+      num,
+      pillar,
+      photoId,
+      theme,
+      headline,
+      subtitle,
+      liLead: `${headline} ${subtitle}. Captured during Infinio Technology Solutions’ participation at GITEX Global 2026 in Dubai — where we connected with global innovators to bring practical AI automation, custom software, and corporate training to ambitious businesses.`,
+      igLead: `${headline} ✨\n${subtitle} — Infinio Technology Solutions at GITEX Global 2026, Dubai.`,
+      fbLead: `${headline} — ${subtitle}. Highlights from Infinio Technology Solutions in Dubai for GITEX Global 2026!`,
+      xLead: `${headline} ${subtitle} — Infinio Technology Solutions at #GITEXGlobal2026.`,
+      tags: ['#DubaiTech', '#EnterpriseAI', '#CustomSoftware'],
+    })
+);
+
+interface CollageSeed {
+  num: number;
+  layout: 'collage-2' | 'collage-3' | 'collage-4';
+  photoIds: string[];
+  theme: PosterTheme;
+  pillar: string;
+  headline: string;
+  subtitle: string;
+  lead: string;
+}
+
+const COLLAGE_SEEDS: CollageSeed[] = [
+  {
+    num: 1, layout: 'collage-4', photoIds: ['v14', 'v42', 'v45', 'v16'],
+    theme: 'luminous-pr', pillar: '4-Photo Collage',
+    headline: 'The GITEX Summit Highlights.',
+    subtitle: '4 unforgettable moments from Dubai’s biggest AI stage',
+    lead: 'Four unforgettable frames from The GITEX Summit 2026 in Dubai — where Infinio Technology Solutions joined global tech leaders exploring The Global Reset 2027.',
+  },
+  {
+    num: 2, layout: 'collage-3', photoIds: ['v03', 'v09', 'v44'],
+    theme: 'gallery-white', pillar: '3-Photo Collage',
+    headline: 'Infinio Leadership in Dubai.',
+    subtitle: 'Representing intelligent software & AI on the global stage',
+    lead: 'From The GITEX Summit stage to Downtown Dubai — Infinio Technology Solutions leadership representing 10 years of custom software, AI automation & corporate training.',
+  },
+  {
+    num: 3, layout: 'collage-4', photoIds: ['v10', 'v11', 'v31', 'v33'],
+    theme: 'gallery-white', pillar: '4-Photo Collage',
+    headline: 'Team Infinio in Dubai.',
+    subtitle: 'The people behind 300+ delivered projects',
+    lead: 'Great software is built by great teams. Moments with Team Infinio together in Dubai during GITEX Global 2026 — energized and aligned for 2027.',
+  },
+  {
+    num: 4, layout: 'collage-4', photoIds: ['v04', 'v07', 'v24', 'v26'],
+    theme: 'press-minimal', pillar: '4-Photo Collage',
+    headline: 'Dubai Nights & Ambition.',
+    subtitle: 'Sky-high engineering standards inspired by Dubai',
+    lead: 'Dubai’s illuminated skyline reflects everything we stand for at Infinio Technology Solutions: bold ambition, clean architecture, and flawless execution.',
+  },
+  {
+    num: 5, layout: 'collage-3', photoIds: ['v01', 'v17', 'v02'],
+    theme: 'luminous-pr', pillar: '3-Photo Collage',
+    headline: 'From Cochin to Dubai.',
+    subtitle: 'Local engineering roots. Global enterprise delivery.',
+    lead: 'COK → DXB. Carrying Infinio’s engineering and corporate training excellence from Cochin straight to GITEX Global 2026 alongside 120+ nations.',
+  },
+  {
+    num: 6, layout: 'collage-4', photoIds: ['v15', 'v43', 'v46', 'v48'],
+    theme: 'luminous-pr', pillar: '4-Photo Collage',
+    headline: 'Inside The GITEX Arena.',
+    subtitle: 'Energy, scale & global intelligence at DWTC',
+    lead: 'Inside the electric atmosphere of The GITEX Summit arena — capturing the global AI & enterprise momentum we’re bringing back to our clients.',
+  },
+  {
+    num: 7, layout: 'collage-4', photoIds: ['p15', 'p23', 'p30', 'p18'],
+    theme: 'gallery-white', pillar: '4-Photo Collage',
+    headline: 'Future Mobility & Robotics.',
+    subtitle: 'Air taxis, humanoid AI & connected tech at GITEX 2026',
+    lead: 'From electric air taxis and eVTOL aviation to humanoid AI robots — GITEX Global 2026 showcased tomorrow’s breakthroughs live on the exhibition floor.',
+  },
+  {
+    num: 8, layout: 'collage-4', photoIds: ['p08', 'p21', 'p20', 'v13'],
+    theme: 'press-minimal', pillar: '4-Photo Collage',
+    headline: 'AI Everything & Cloud.',
+    subtitle: 'Practical enterprise AI automation by Infinio',
+    lead: 'GITEX × AI Everything, G42, Oracle, and global cloud ecosystems — inspiring how Infinio engineers practical AI workflow automation and custom software.',
+  },
+  {
+    num: 9, layout: 'collage-3', photoIds: ['v12', 'v35', 'v37'],
+    theme: 'gallery-white', pillar: '3-Photo Collage',
+    headline: 'Global Horizons for 2027.',
+    subtitle: 'Expanding partnerships across Dubai & beyond',
+    lead: 'Clear horizons along Dubai’s waterfront as Infinio Technology Solutions expands international partnerships in software development, AI automation & corporate training.',
+  },
+  {
+    num: 10, layout: 'collage-2', photoIds: ['v06', 'v23'],
+    theme: 'luminous-pr', pillar: '2-Photo Collage',
+    headline: 'Illuminating What’s Next.',
+    subtitle: 'Intuitive digital transformation for modern teams',
+    lead: 'Lighting the path into 2027 — turning complex workflows into clean, automated digital experiences with Infinio.',
+  },
+  {
+    num: 11, layout: 'collage-3', photoIds: ['p12', 'p14', 'v47'],
+    theme: 'gallery-white', pillar: '3-Photo Collage',
+    headline: 'Global Alliances at GITEX.',
+    subtitle: 'Meaningful conversations with international leaders',
+    lead: 'Partnerships built face-to-face on the global stage — connecting with founders, tech leaders, and international pavilions at GITEX Global 2026.',
+  },
+  {
+    num: 12, layout: 'collage-4', photoIds: ['v08', 'v32', 'v41', 'v25'],
+    theme: 'press-minimal', pillar: '4-Photo Collage',
+    headline: 'Architecture of Tomorrow.',
+    subtitle: 'Scalable digital foundations built by Infinio',
+    lead: 'Iconic structures require resilient foundations — just like enterprise web apps, mobile platforms, DAOZ360, Infinitask, and Infinio LMS.',
+  },
+];
+
+export const COLLAGE_POSTS: ScheduledPost[] = COLLAGE_SEEDS.map((c) => ({
+  id: `collage-${String(c.num).padStart(2, '0')}`,
+  week: 0,
+  dayNumber: 0,
+  slot: 'REPO',
+  slotTimeLabel: 'Unscheduled Collage',
+  dateISO: 'UNSCHEDULED',
+  dateDisplay: `Collage #${String(c.num).padStart(2, '0')}`,
+  weekday: 'Collage',
+  pillar: c.pillar,
+  photoId: c.photoIds[0],
+  defaultTheme: c.theme,
+  defaultCollageLayout: c.layout,
+  defaultCollagePhotoIds: c.photoIds,
+  poster: {
+    headline: c.headline,
+    subtitle: c.subtitle,
+    eventTag: 'GITEX GLOBAL 2026 • DUBAI',
+    website: 'infinioai.com',
+  },
+  platforms: {
+    linkedin: {
+      bestTime: 'Flexible — Assign Date Later',
+      caption: `${c.lead}\n\nDiscover Custom Software, AI Workflow Automation & Corporate AI Training at https://infinioai.com/`,
+      hashtags: ['#GITEXGlobal2026', '#Infinio', '#DubaiTech', '#EnterpriseAI'],
+    },
+    instagram: {
+      bestTime: 'Flexible — Assign Date Later',
+      caption: `${c.headline} ✨\n${c.lead}\n\n👉 infinioai.com`,
+      hashtags: ['#GITEX2026', '#InfinioAI', '#Dubai', '#TechInnovation'],
+    },
+    facebook: {
+      bestTime: 'Flexible — Assign Date Later',
+      caption: `${c.lead}\n\nExplore our platforms & services at https://infinioai.com/`,
+      hashtags: ['#InfinioTechnologySolutions', '#GITEXGlobal2026', '#Dubai'],
+    },
+    twitter: {
+      bestTime: 'Flexible — Assign Date Later',
+      caption: `${c.headline} ${c.subtitle} — Infinio at #GITEXGlobal2026 → https://infinioai.com/`,
+      hashtags: ['#GITEX2026', '#InfinioAI', '#EnterpriseAI'],
+    },
+  },
+}));
+
+export const VAULT_POSTS: ScheduledPost[] = [
+  ...COLLAGE_POSTS,
+  ...REPO_SEEDS.map(makeRepoPost),
+  ...EXTRA_REPO_POSTS,
+];
 export const ALL_POSTS: ScheduledPost[] = [...SCHEDULED_POSTS, ...VAULT_POSTS];

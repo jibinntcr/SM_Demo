@@ -1,11 +1,14 @@
 import { PosterFormat, PosterTheme } from '../data/campaignData';
 
 export type FitMode = 'smart' | 'contain' | 'cover';
+export type CollageLayout = 'single' | 'collage-2' | 'collage-3' | 'collage-4';
 
 export interface PosterRenderOptions {
   format: PosterFormat;
   theme: PosterTheme;
   fitMode?: FitMode;
+  collageLayout?: CollageLayout;
+  collagePhotos?: { src: string; focalX?: number; focalY?: number }[];
   photoSrc: string;
   focalX: number; // 0 to 1
   focalY: number; // 0 to 1
@@ -307,6 +310,34 @@ export async function renderPosterToCanvas(
     loadImage(opts.photoSrc),
     loadImage('/brand/infinio-symbol.png'),
   ]);
+
+  if (
+    opts.collageLayout &&
+    opts.collageLayout !== 'single' &&
+    opts.collagePhotos &&
+    opts.collagePhotos.length >= 2
+  ) {
+    const needed =
+      opts.collageLayout === 'collage-2'
+        ? 2
+        : opts.collageLayout === 'collage-3'
+        ? 3
+        : 4;
+    const sources = opts.collagePhotos.slice(0, needed);
+    const loadedImgs = await Promise.all(sources.map((s) => loadImage(s.src)));
+    renderCollagePoster(
+      ctx,
+      W,
+      H,
+      isLandscape,
+      isStory,
+      loadedImgs,
+      sources,
+      symbolImg,
+      opts
+    );
+    return;
+  }
 
   switch (opts.theme) {
     case 'gallery-white':
@@ -990,6 +1021,228 @@ function renderLuminousPR(
     const micro = 'INFINIO TECHNOLOGY SOLUTIONS';
     ctx.font = `600 ${Math.round(webSize * 0.8)}px "Plus Jakarta Sans", sans-serif`;
     ctx.fillStyle = 'rgba(255, 255, 255, 0.56)';
+    ctx.fillText(micro, W - padX - ctx.measureText(micro).width, footY);
+  }
+}
+
+/* ============================================================================
+ * 5. LUXURY MULTI-PHOTO PR COLLAGE ENGINE (2-Photo, 3-Photo, 4-Photo Bento)
+ * ========================================================================== */
+function renderCollagePoster(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  isLandscape: boolean,
+  isStory: boolean,
+  imgs: HTMLImageElement[],
+  meta: { src: string; focalX?: number; focalY?: number }[],
+  symbolImg: HTMLImageElement,
+  opts: PosterRenderOptions
+) {
+  const isLight = opts.theme === 'gallery-white';
+  const isLuminous = opts.theme === 'luminous-pr';
+
+  // Canvas background
+  ctx.fillStyle = isLight ? '#FFFFFF' : '#0E0C1E';
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle ambient glow for dark collages
+  if (!isLight) {
+    const glow = ctx.createRadialGradient(W * 0.14, H * 0.88, 0, W * 0.14, H * 0.88, W * 0.65);
+    glow.addColorStop(0, 'rgba(107, 47, 245, 0.18)');
+    glow.addColorStop(0.55, 'rgba(233, 39, 185, 0.06)');
+    glow.addColorStop(1, 'rgba(14, 12, 30, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Signature 5px Infinio gradient accent strip
+  const stripH = Math.max(5, Math.round(H * 0.0055));
+  ctx.fillStyle = createBrandGradient(ctx, 0, 0, W, 0);
+  ctx.fillRect(0, 0, W, stripH);
+  ctx.fillRect(0, H - stripH, W, stripH);
+
+  const padX = Math.round(W * (isLandscape ? 0.038 : 0.048));
+  const padY = Math.round(H * (isStory ? 0.055 : isLandscape ? 0.062 : 0.045));
+  const gap = Math.round(Math.min(W, H) * 0.016);
+  const tileR = Math.round(Math.min(W, H) * 0.02);
+
+  const drawTile = (
+    img: HTMLImageElement,
+    fx: number,
+    fy: number,
+    x: number,
+    y: number,
+    w: number,
+    h: number
+  ) => {
+    ctx.save();
+    drawRoundedRect(ctx, x, y, w, h, tileR);
+    ctx.clip();
+    drawCoverImage(ctx, img, x, y, w, h, fx, fy);
+    ctx.restore();
+
+    ctx.save();
+    drawRoundedRect(ctx, x, y, w, h, tileR);
+    ctx.strokeStyle = isLuminous
+      ? createBrandGradient(ctx, x, y, x + w, y + h)
+      : isLight
+      ? 'rgba(23, 21, 43, 0.09)'
+      : 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = isLuminous ? 2 : 1.2;
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const count = imgs.length;
+
+  if (isLandscape) {
+    // LANDSCAPE: Left crisp typography panel (35%) + Right multi-photo collage (65%)
+    const leftW = Math.round(W * 0.34);
+    const gridX = padX + leftW + Math.round(W * 0.032);
+    const gridW = W - gridX - padX;
+    const gridY = padY;
+    const gridH = H - padY * 2;
+
+    if (count === 2) {
+      const tw = (gridW - gap) / 2;
+      drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, tw, gridH);
+      drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX + tw + gap, gridY, tw, gridH);
+    } else if (count === 3) {
+      const leftTileW = Math.round((gridW - gap) * 0.56);
+      const rightTileW = gridW - gap - leftTileW;
+      const rightTileH = (gridH - gap) / 2;
+      drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, leftTileW, gridH);
+      drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX + leftTileW + gap, gridY, rightTileW, rightTileH);
+      drawTile(imgs[2], meta[2].focalX ?? 0.5, meta[2].focalY ?? 0.32, gridX + leftTileW + gap, gridY + rightTileH + gap, rightTileW, rightTileH);
+    } else {
+      const tw = (gridW - gap) / 2;
+      const th = (gridH - gap) / 2;
+      drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, tw, th);
+      drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX + tw + gap, gridY, tw, th);
+      drawTile(imgs[2], meta[2].focalX ?? 0.5, meta[2].focalY ?? 0.32, gridX, gridY + th + gap, tw, th);
+      drawTile(imgs[3], meta[3].focalX ?? 0.5, meta[3].focalY ?? 0.32, gridX + tw + gap, gridY + th + gap, tw, th);
+    }
+
+    // Left typography panel
+    const logoH = Math.round(H * 0.062);
+    drawLogoLockup(ctx, symbolImg, padX, padY, logoH, isLight ? '#17152B' : '#FFFFFF');
+
+    const tagSize = Math.round(H * 0.021);
+    const headlineSize = Math.round(H * 0.062);
+    const subSize = Math.round(H * 0.026);
+    const webSize = Math.round(H * 0.023);
+
+    let curY = Math.round(H * 0.33);
+    ctx.font = `700 ${tagSize}px "Plus Jakarta Sans", sans-serif`;
+    ctx.fillStyle = isLight ? '#6B2FF5' : '#C7B8FF';
+    ctx.textBaseline = 'top';
+    ctx.fillText(opts.eventTag.toUpperCase(), padX, curY);
+    curY += tagSize + Math.round(H * 0.025);
+
+    ctx.font = `700 ${headlineSize}px "Space Grotesk", "Plus Jakarta Sans", sans-serif`;
+    ctx.fillStyle = isLight ? '#17152B' : '#FFFFFF';
+    const lines = wrapText(ctx, opts.headline, leftW, 3);
+    for (const line of lines) {
+      ctx.fillText(line, padX, curY);
+      curY += Math.round(headlineSize * 1.12);
+    }
+
+    if (opts.showSubtitle && opts.subtitle.trim()) {
+      curY += Math.round(H * 0.022);
+      ctx.font = `400 ${subSize}px "Plus Jakarta Sans", sans-serif`;
+      ctx.fillStyle = isLight ? '#5F5B78' : 'rgba(232, 230, 245, 0.8)';
+      const subLines = wrapText(ctx, opts.subtitle, leftW, 2);
+      for (const s of subLines) {
+        ctx.fillText(s, padX, curY);
+        curY += Math.round(subSize * 1.4);
+      }
+    }
+
+    const footY = H - padY;
+    ctx.fillStyle = createBrandGradient(ctx, padX, footY - webSize * 1.9, padX + 44, footY - webSize * 1.9);
+    drawRoundedRect(ctx, padX, footY - webSize * 1.9, 44, 4, 2);
+    ctx.fill();
+
+    ctx.font = `700 ${webSize}px "Plus Jakarta Sans", sans-serif`;
+    ctx.fillStyle = isLight ? '#17152B' : '#FFFFFF';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(opts.website, padX, footY);
+  } else {
+    // SQUARE / PORTRAIT / STORY: Top header bar, hero multi-photo collage (64% height), clean PR footer
+    const logoH = Math.round(W * 0.042);
+    drawLogoLockup(ctx, symbolImg, padX, padY, logoH, isLight ? '#17152B' : '#FFFFFF');
+
+    const tagSize = Math.round(W * 0.0185);
+    ctx.font = `700 ${tagSize}px "Plus Jakarta Sans", sans-serif`;
+    ctx.fillStyle = isLight ? '#6B2FF5' : '#C7B8FF';
+    ctx.textBaseline = 'middle';
+    const tagText = opts.eventTag.toUpperCase();
+    ctx.fillText(tagText, W - padX - ctx.measureText(tagText).width, padY + logoH / 2);
+
+    const gridX = padX;
+    const gridY = padY + logoH + Math.round(H * 0.024);
+    const gridW = W - padX * 2;
+    const gridH = Math.round(H * (isStory ? 0.62 : H > W ? 0.65 : 0.64));
+
+    if (count === 2) {
+      if (isStory) {
+        const th = (gridH - gap) / 2;
+        drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, gridW, th);
+        drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX, gridY + th + gap, gridW, th);
+      } else {
+        const tw = (gridW - gap) / 2;
+        drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, tw, gridH);
+        drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX + tw + gap, gridY, tw, gridH);
+      }
+    } else if (count === 3) {
+      const topH = Math.round((gridH - gap) * 0.55);
+      const botH = gridH - gap - topH;
+      const botW = (gridW - gap) / 2;
+      drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, gridW, topH);
+      drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX, gridY + topH + gap, botW, botH);
+      drawTile(imgs[2], meta[2].focalX ?? 0.5, meta[2].focalY ?? 0.32, gridX + botW + gap, gridY + topH + gap, botW, botH);
+    } else {
+      const tw = (gridW - gap) / 2;
+      const th = (gridH - gap) / 2;
+      drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, tw, th);
+      drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX + tw + gap, gridY, tw, th);
+      drawTile(imgs[2], meta[2].focalX ?? 0.5, meta[2].focalY ?? 0.32, gridX, gridY + th + gap, tw, th);
+      drawTile(imgs[3], meta[3].focalX ?? 0.5, meta[3].focalY ?? 0.32, gridX + tw + gap, gridY + th + gap, tw, th);
+    }
+
+    // Bottom clean PR headline & footer
+    let curY = gridY + gridH + Math.round(H * 0.028);
+    const headlineSize = Math.round(W * (isStory ? 0.056 : 0.048));
+    const subSize = Math.round(W * (isStory ? 0.025 : 0.022));
+    const webSize = Math.round(W * 0.021);
+
+    ctx.font = `700 ${headlineSize}px "Space Grotesk", "Plus Jakarta Sans", sans-serif`;
+    ctx.fillStyle = isLight ? '#17152B' : '#FFFFFF';
+    ctx.textBaseline = 'top';
+    const lines = wrapText(ctx, opts.headline, gridW, 2);
+    for (const line of lines) {
+      ctx.fillText(line, padX, curY);
+      curY += Math.round(headlineSize * 1.12);
+    }
+
+    if (opts.showSubtitle && opts.subtitle.trim()) {
+      curY += Math.round(H * 0.008);
+      ctx.font = `400 ${subSize}px "Plus Jakarta Sans", sans-serif`;
+      ctx.fillStyle = isLight ? '#5F5B78' : 'rgba(232, 230, 245, 0.78)';
+      const subLine = wrapText(ctx, opts.subtitle, gridW, 1)[0] || '';
+      ctx.fillText(subLine, padX, curY);
+    }
+
+    const footY = H - padY;
+    ctx.font = `700 ${webSize}px "Plus Jakarta Sans", sans-serif`;
+    ctx.fillStyle = isLight ? '#17152B' : '#FFFFFF';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(opts.website, padX, footY);
+
+    const micro = 'INFINIO TECHNOLOGY SOLUTIONS';
+    ctx.font = `600 ${Math.round(webSize * 0.78)}px "Plus Jakarta Sans", sans-serif`;
+    ctx.fillStyle = isLight ? '#7A7596' : 'rgba(255, 255, 255, 0.52)';
     ctx.fillText(micro, W - padX - ctx.measureText(micro).width, footY);
   }
 }
