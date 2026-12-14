@@ -1026,7 +1026,12 @@ function renderLuminousPR(
 }
 
 /* ============================================================================
- * 5. LUXURY MULTI-PHOTO PR COLLAGE ENGINE (2-Photo, 3-Photo, 4-Photo Bento)
+ * 5. AGENCY-GRADE EDITORIAL MULTI-PHOTO COLLAGE ENGINE
+ *    - 2-Photo: Diagonal Blade Split with Glowing Infinio Gradient Divider (or
+ *               Full-Bleed Hero + Elevated Floating Inset Card)
+ *    - 3-Photo: Asymmetric Architectural Triptych (62/38 staggered ratio)
+ *    - 4-Photo: Interlocking Golden-Ratio Mosaic (62/38 & 38/62) + Floating
+ *               Frosted-Glass Infinio Emblem Seal
  * ========================================================================== */
 function renderCollagePoster(
   ctx: CanvasRenderingContext2D,
@@ -1042,21 +1047,33 @@ function renderCollagePoster(
   const isLight = opts.theme === 'gallery-white';
   const isLuminous = opts.theme === 'luminous-pr';
 
-  // Canvas background
-  ctx.fillStyle = isLight ? '#FFFFFF' : '#0E0C1E';
+  // Rich editorial canvas backdrop
+  ctx.fillStyle = isLight ? '#FAF9FE' : '#0B0918';
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle ambient glow for dark collages
+  // Subtle architectural ambient lighting
   if (!isLight) {
-    const glow = ctx.createRadialGradient(W * 0.14, H * 0.88, 0, W * 0.14, H * 0.88, W * 0.65);
-    glow.addColorStop(0, 'rgba(107, 47, 245, 0.18)');
-    glow.addColorStop(0.55, 'rgba(233, 39, 185, 0.06)');
-    glow.addColorStop(1, 'rgba(14, 12, 30, 0)');
-    ctx.fillStyle = glow;
+    const g1 = ctx.createRadialGradient(W * 0.12, H * 0.9, 0, W * 0.12, H * 0.9, W * 0.65);
+    g1.addColorStop(0, 'rgba(107, 47, 245, 0.24)');
+    g1.addColorStop(0.5, 'rgba(233, 39, 185, 0.08)');
+    g1.addColorStop(1, 'rgba(11, 9, 24, 0)');
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, W, H);
+
+    const g2 = ctx.createRadialGradient(W * 0.9, H * 0.12, 0, W * 0.9, H * 0.12, W * 0.5);
+    g2.addColorStop(0, 'rgba(22, 93, 255, 0.16)');
+    g2.addColorStop(1, 'rgba(11, 9, 24, 0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    const gLight = ctx.createRadialGradient(W * 0.88, H * 0.08, 0, W * 0.88, H * 0.08, W * 0.6);
+    gLight.addColorStop(0, 'rgba(107, 47, 245, 0.07)');
+    gLight.addColorStop(1, 'rgba(250, 249, 254, 0)');
+    ctx.fillStyle = gLight;
     ctx.fillRect(0, 0, W, H);
   }
 
-  // Signature 5px Infinio gradient accent strip
+  // Signature 5px Infinio gradient strips
   const stripH = Math.max(5, Math.round(H * 0.0055));
   ctx.fillStyle = createBrandGradient(ctx, 0, 0, W, 0);
   ctx.fillRect(0, 0, W, stripH);
@@ -1064,65 +1081,243 @@ function renderCollagePoster(
 
   const padX = Math.round(W * (isLandscape ? 0.038 : 0.048));
   const padY = Math.round(H * (isStory ? 0.055 : isLandscape ? 0.062 : 0.045));
-  const gap = Math.round(Math.min(W, H) * 0.016);
-  const tileR = Math.round(Math.min(W, H) * 0.02);
+  const gap = Math.round(Math.min(W, H) * 0.018);
+  const tileR = Math.round(Math.min(W, H) * 0.024);
 
-  const drawTile = (
+  const drawLuxuryTile = (
     img: HTMLImageElement,
     fx: number,
     fy: number,
     x: number,
     y: number,
     w: number,
-    h: number
+    h: number,
+    elevated = false
   ) => {
+    // Soft architectural elevation shadow
+    ctx.save();
+    ctx.shadowColor = isLight ? 'rgba(23, 21, 43, 0.14)' : 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = elevated ? Math.round(Math.min(W, H) * 0.045) : Math.round(Math.min(W, H) * 0.022);
+    ctx.shadowOffsetY = elevated ? Math.round(Math.min(W, H) * 0.014) : Math.round(Math.min(W, H) * 0.008);
+    drawRoundedRect(ctx, x, y, w, h, tileR);
+    ctx.fillStyle = isLight ? '#FFFFFF' : '#141128';
+    ctx.fill();
+    ctx.restore();
+
+    // Clipped photo
     ctx.save();
     drawRoundedRect(ctx, x, y, w, h, tileR);
     ctx.clip();
     drawCoverImage(ctx, img, x, y, w, h, fx, fy);
+
+    // Subtle cinematic edge vignette for cohesion
+    const vig = ctx.createLinearGradient(x, y + h * 0.7, x, y + h);
+    vig.addColorStop(0, 'rgba(11, 9, 24, 0)');
+    vig.addColorStop(1, 'rgba(11, 9, 24, 0.24)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(x, y + h * 0.7, w, h * 0.3);
     ctx.restore();
 
+    // Delicate precision border
     ctx.save();
     drawRoundedRect(ctx, x, y, w, h, tileR);
-    ctx.strokeStyle = isLuminous
+    ctx.strokeStyle = elevated
+      ? isLight
+        ? '#FFFFFF'
+        : 'rgba(255, 255, 255, 0.85)'
+      : isLuminous
       ? createBrandGradient(ctx, x, y, x + w, y + h)
       : isLight
-      ? 'rgba(23, 21, 43, 0.09)'
-      : 'rgba(255, 255, 255, 0.12)';
-    ctx.lineWidth = isLuminous ? 2 : 1.2;
+      ? 'rgba(23, 21, 43, 0.08)'
+      : 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = elevated ? Math.max(3, Math.round(Math.min(W, H) * 0.004)) : isLuminous ? 2 : 1.25;
     ctx.stroke();
     ctx.restore();
   };
 
-  const count = imgs.length;
+  // Helper: Draw a diagonal-blade 2-photo editorial split inside (gx, gy, gw, gh)
+  const drawDiagonalDuo = (gx: number, gy: number, gw: number, gh: number) => {
+    const slant = Math.round(gw * 0.11);
+    const midX = gx + gw * 0.5;
+
+    ctx.save();
+    drawRoundedRect(ctx, gx, gy, gw, gh, tileR);
+    ctx.clip();
+
+    // Left/Top diagonal polygon (Photo 1)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(midX + slant, gy);
+    ctx.lineTo(midX - slant, gy + gh);
+    ctx.lineTo(gx, gy + gh);
+    ctx.closePath();
+    ctx.clip();
+    drawCoverImage(
+      ctx,
+      imgs[0],
+      gx,
+      gy,
+      gw * 0.64,
+      gh,
+      meta[0].focalX ?? 0.5,
+      meta[0].focalY ?? 0.32
+    );
+    ctx.restore();
+
+    // Right/Bottom diagonal polygon (Photo 2)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(midX + slant, gy);
+    ctx.lineTo(gx + gw, gy);
+    ctx.lineTo(gx + gw, gy + gh);
+    ctx.lineTo(midX - slant, gy + gh);
+    ctx.closePath();
+    ctx.clip();
+    drawCoverImage(
+      ctx,
+      imgs[1],
+      gx + gw * 0.36,
+      gy,
+      gw * 0.64,
+      gh,
+      meta[1].focalX ?? 0.5,
+      meta[1].focalY ?? 0.32
+    );
+    ctx.restore();
+
+    // Glowing Infinio gradient blade seam dividing the two photos
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(midX + slant, gy - 4);
+    ctx.lineTo(midX - slant, gy + gh + 4);
+    ctx.strokeStyle = isLight ? '#FFFFFF' : '#0B0918';
+    ctx.lineWidth = Math.max(8, Math.round(Math.min(W, H) * 0.012));
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(midX + slant, gy - 4);
+    ctx.lineTo(midX - slant, gy + gh + 4);
+    ctx.strokeStyle = createBrandGradient(ctx, midX + slant, gy, midX - slant, gy + gh);
+    ctx.lineWidth = Math.max(3, Math.round(Math.min(W, H) * 0.004));
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+
+    // Crisp outer frame stroke
+    ctx.save();
+    drawRoundedRect(ctx, gx, gy, gw, gh, tileR);
+    ctx.strokeStyle = isLight ? 'rgba(23, 21, 43, 0.1)' : 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  // Helper: Draw a floating frosted-glass Infinio Seal Medallion at (cx, cy)
+  const drawCenterSeal = (cx: number, cy: number, radius: number) => {
+    ctx.save();
+    ctx.shadowColor = 'rgba(11, 9, 24, 0.38)';
+    ctx.shadowBlur = Math.round(radius * 0.65);
+    ctx.shadowOffsetY = Math.round(radius * 0.18);
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = isLight ? '#FFFFFF' : '#120F26';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = createBrandGradient(ctx, cx - radius, cy - radius, cx + radius, cy + radius);
+    ctx.lineWidth = Math.max(2.5, Math.round(radius * 0.075));
+    ctx.stroke();
+
+    const symSize = Math.round(radius * 1.18);
+    ctx.drawImage(symbolImg, cx - symSize / 2, cy - symSize / 2, symSize, symSize);
+    ctx.restore();
+  };
+
+  // Helper: Draw the editorial layout inside any bounding box (gx, gy, gw, gh)
+  const drawEditorialCollageInBox = (gx: number, gy: number, gw: number, gh: number) => {
+    const count = imgs.length;
+
+    if (count === 2) {
+      if (isStory) {
+        // Story 2-Photo: Full hero top (62%) + overlapping floating inset card anchored bottom-right!
+        const heroH = Math.round(gh * 0.72);
+        drawLuxuryTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.3, gx, gy, gw, heroH);
+        const insetW = Math.round(gw * 0.64);
+        const insetH = Math.round(gh * 0.42);
+        const insetX = gx + gw - insetW;
+        const insetY = gy + gh - insetH;
+        drawLuxuryTile(
+          imgs[1],
+          meta[1].focalX ?? 0.5,
+          meta[1].focalY ?? 0.3,
+          insetX,
+          insetY,
+          insetW,
+          insetH,
+          true
+        );
+      } else {
+        // Diagonal Blade Split with Glowing Infinio Gradient Divider!
+        drawDiagonalDuo(gx, gy, gw, gh);
+        drawCenterSeal(gx + gw * 0.5, gy + gh * 0.5, Math.round(Math.min(gw, gh) * 0.082));
+      }
+    } else if (count === 3) {
+      if (isLandscape) {
+        // Landscape 3-Photo: Asymmetric 60% Feature Left + Staggered 56%/44% Right
+        const leftW = Math.round((gw - gap) * 0.58);
+        const rightW = gw - gap - leftW;
+        const topH = Math.round((gh - gap) * 0.56);
+        const botH = gh - gap - topH;
+        drawLuxuryTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.3, gx, gy, leftW, gh);
+        drawLuxuryTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.3, gx + leftW + gap, gy, rightW, topH);
+        drawLuxuryTile(imgs[2], meta[2].focalX ?? 0.5, meta[2].focalY ?? 0.3, gx + leftW + gap, gy + topH + gap, rightW, botH);
+        drawCenterSeal(gx + leftW + gap / 2, gy + topH + gap / 2, Math.round(Math.min(gw, gh) * 0.082));
+      } else {
+        // Square/Portrait/Story 3-Photo: 58% Feature Top + Asymmetric 58%/42% Bottom Pair
+        const topH = Math.round((gh - gap) * 0.56);
+        const botH = gh - gap - topH;
+        const botLeftW = Math.round((gw - gap) * 0.58);
+        const botRightW = gw - gap - botLeftW;
+        drawLuxuryTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.3, gx, gy, gw, topH);
+        drawLuxuryTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.3, gx, gy + topH + gap, botLeftW, botH);
+        drawLuxuryTile(imgs[2], meta[2].focalX ?? 0.5, meta[2].focalY ?? 0.3, gx + botLeftW + gap, gy + topH + gap, botRightW, botH);
+        drawCenterSeal(gx + botLeftW + gap / 2, gy + topH + gap / 2, Math.round(Math.min(gw, gh) * 0.075));
+      }
+    } else {
+      // 4-Photo INTERLOCKING GOLDEN-RATIO MOSAIC (62/38 top + 38/62 bottom) — NO plain 2x2 squares!
+      const row1H = Math.round((gh - gap) * 0.53);
+      const row2H = gh - gap - row1H;
+
+      const r1LeftW = Math.round((gw - gap) * 0.62);
+      const r1RightW = gw - gap - r1LeftW;
+
+      const r2LeftW = Math.round((gw - gap) * 0.38);
+      const r2RightW = gw - gap - r2LeftW;
+
+      drawLuxuryTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.3, gx, gy, r1LeftW, row1H);
+      drawLuxuryTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.3, gx + r1LeftW + gap, gy, r1RightW, row1H);
+      drawLuxuryTile(imgs[2], meta[2].focalX ?? 0.5, meta[2].focalY ?? 0.3, gx, gy + row1H + gap, r2LeftW, row2H);
+      drawLuxuryTile(imgs[3], meta[3].focalX ?? 0.5, meta[3].focalY ?? 0.3, gx + r2LeftW + gap, gy + row1H + gap, r2RightW, row2H);
+
+      // Floating Infinio Medallion bridging the golden-ratio center seam!
+      drawCenterSeal(gx + gw * 0.5, gy + row1H + gap / 2, Math.round(Math.min(gw, gh) * 0.08));
+    }
+  };
 
   if (isLandscape) {
-    // LANDSCAPE: Left crisp typography panel (35%) + Right multi-photo collage (65%)
-    const leftW = Math.round(W * 0.34);
+    // LANDSCAPE: Left clean editorial column (34%) + Right bespoke collage (66%)
+    const leftW = Math.round(W * 0.33);
     const gridX = padX + leftW + Math.round(W * 0.032);
     const gridW = W - gridX - padX;
     const gridY = padY;
     const gridH = H - padY * 2;
 
-    if (count === 2) {
-      const tw = (gridW - gap) / 2;
-      drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, tw, gridH);
-      drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX + tw + gap, gridY, tw, gridH);
-    } else if (count === 3) {
-      const leftTileW = Math.round((gridW - gap) * 0.56);
-      const rightTileW = gridW - gap - leftTileW;
-      const rightTileH = (gridH - gap) / 2;
-      drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, leftTileW, gridH);
-      drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX + leftTileW + gap, gridY, rightTileW, rightTileH);
-      drawTile(imgs[2], meta[2].focalX ?? 0.5, meta[2].focalY ?? 0.32, gridX + leftTileW + gap, gridY + rightTileH + gap, rightTileW, rightTileH);
-    } else {
-      const tw = (gridW - gap) / 2;
-      const th = (gridH - gap) / 2;
-      drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, tw, th);
-      drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX + tw + gap, gridY, tw, th);
-      drawTile(imgs[2], meta[2].focalX ?? 0.5, meta[2].focalY ?? 0.32, gridX, gridY + th + gap, tw, th);
-      drawTile(imgs[3], meta[3].focalX ?? 0.5, meta[3].focalY ?? 0.32, gridX + tw + gap, gridY + th + gap, tw, th);
-    }
+    drawEditorialCollageInBox(gridX, gridY, gridW, gridH);
 
     // Left typography panel
     const logoH = Math.round(H * 0.062);
@@ -1138,7 +1333,7 @@ function renderCollagePoster(
     ctx.fillStyle = isLight ? '#6B2FF5' : '#C7B8FF';
     ctx.textBaseline = 'top';
     ctx.fillText(opts.eventTag.toUpperCase(), padX, curY);
-    curY += tagSize + Math.round(H * 0.025);
+    curY += tagSize + Math.round(H * 0.024);
 
     ctx.font = `700 ${headlineSize}px "Space Grotesk", "Plus Jakarta Sans", sans-serif`;
     ctx.fillStyle = isLight ? '#17152B' : '#FFFFFF';
@@ -1169,7 +1364,7 @@ function renderCollagePoster(
     ctx.textBaseline = 'bottom';
     ctx.fillText(opts.website, padX, footY);
   } else {
-    // SQUARE / PORTRAIT / STORY: Top header bar, hero multi-photo collage (64% height), clean PR footer
+    // SQUARE / PORTRAIT / STORY: Top brand bar, editorial collage (64% height), clean PR footer
     const logoH = Math.round(W * 0.042);
     drawLogoLockup(ctx, symbolImg, padX, padY, logoH, isLight ? '#17152B' : '#FFFFFF');
 
@@ -1185,31 +1380,7 @@ function renderCollagePoster(
     const gridW = W - padX * 2;
     const gridH = Math.round(H * (isStory ? 0.62 : H > W ? 0.65 : 0.64));
 
-    if (count === 2) {
-      if (isStory) {
-        const th = (gridH - gap) / 2;
-        drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, gridW, th);
-        drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX, gridY + th + gap, gridW, th);
-      } else {
-        const tw = (gridW - gap) / 2;
-        drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, tw, gridH);
-        drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX + tw + gap, gridY, tw, gridH);
-      }
-    } else if (count === 3) {
-      const topH = Math.round((gridH - gap) * 0.55);
-      const botH = gridH - gap - topH;
-      const botW = (gridW - gap) / 2;
-      drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, gridW, topH);
-      drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX, gridY + topH + gap, botW, botH);
-      drawTile(imgs[2], meta[2].focalX ?? 0.5, meta[2].focalY ?? 0.32, gridX + botW + gap, gridY + topH + gap, botW, botH);
-    } else {
-      const tw = (gridW - gap) / 2;
-      const th = (gridH - gap) / 2;
-      drawTile(imgs[0], meta[0].focalX ?? 0.5, meta[0].focalY ?? 0.32, gridX, gridY, tw, th);
-      drawTile(imgs[1], meta[1].focalX ?? 0.5, meta[1].focalY ?? 0.32, gridX + tw + gap, gridY, tw, th);
-      drawTile(imgs[2], meta[2].focalX ?? 0.5, meta[2].focalY ?? 0.32, gridX, gridY + th + gap, tw, th);
-      drawTile(imgs[3], meta[3].focalX ?? 0.5, meta[3].focalY ?? 0.32, gridX + tw + gap, gridY + th + gap, tw, th);
-    }
+    drawEditorialCollageInBox(gridX, gridY, gridW, gridH);
 
     // Bottom clean PR headline & footer
     let curY = gridY + gridH + Math.round(H * 0.028);
