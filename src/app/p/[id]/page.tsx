@@ -26,6 +26,10 @@ async function loadPostData(id: string) {
     eventTag: post.poster.eventTag,
     website: post.poster.website,
     status: 'ready',
+    approvalStatus: 'pending',
+    approvedBy: undefined,
+    approvedAt: undefined,
+    comments: [],
     captionOverrides: {},
   };
 
@@ -55,6 +59,14 @@ async function loadPostData(id: string) {
           eventTag: (doc.eventTag as string) ?? custom.eventTag,
           website: (doc.website as string) ?? custom.website,
           status: (doc.status as SharedPostCustomization['status']) ?? custom.status,
+          approvalStatus:
+            (doc.approvalStatus as SharedPostCustomization['approvalStatus']) ??
+            custom.approvalStatus,
+          approvedBy: (doc.approvedBy as string | undefined) ?? custom.approvedBy,
+          approvedAt: (doc.approvedAt as string | undefined) ?? custom.approvedAt,
+          comments: Array.isArray(doc.comments)
+            ? (doc.comments as SharedPostCustomization['comments'])
+            : custom.comments,
           captionOverrides:
             (doc.captionOverrides as Record<string, string>) ?? custom.captionOverrides,
         };

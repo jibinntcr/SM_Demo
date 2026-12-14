@@ -465,6 +465,13 @@ export function CalendarStudio() {
 
           <div className="flex flex-wrap items-center gap-2">
             <a
+              href="/review"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#6B2FF5]/30 bg-[#ECE9F8]/70 px-3 py-2 text-xs font-bold text-[#6B2FF5] transition hover:bg-[#ECE9F8]"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Approval Deck (/review)
+            </a>
+            <a
               href="https://infinioai.com/"
               target="_blank"
               rel="noreferrer"
