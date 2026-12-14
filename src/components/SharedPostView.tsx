@@ -14,6 +14,7 @@ import {
   FolderArchive,
   Grid,
   LayoutGrid,
+  Link2,
   MessageSquare,
   Send,
   Share2,
@@ -60,8 +61,11 @@ export interface SharedPostCustomization {
   captionOverrides: Record<string, string>;
 }
 
+export type VariantSlug = 'li' | 'ig' | 'fb' | 'x' | 'story';
+
 const PLATFORM_CARDS: {
   key: PlatformKey;
+  slug: VariantSlug;
   label: string;
   handle: string;
   accent: string;
@@ -69,6 +73,7 @@ const PLATFORM_CARDS: {
 }[] = [
   {
     key: 'linkedin',
+    slug: 'li',
     label: 'LinkedIn',
     handle: 'Infinio Technology Solutions • Company Page',
     accent: 'bg-[#0A66C2] text-white',
@@ -76,6 +81,7 @@ const PLATFORM_CARDS: {
   },
   {
     key: 'instagram',
+    slug: 'ig',
     label: 'Instagram',
     handle: '@infinioai • Feed Post (4:5)',
     accent: 'bg-gradient-to-r from-[#833AB4] via-[#FD1D1D] to-[#F77737] text-white',
@@ -83,6 +89,7 @@ const PLATFORM_CARDS: {
   },
   {
     key: 'facebook',
+    slug: 'fb',
     label: 'Facebook',
     handle: 'Infinio Technology Solutions • Page Post',
     accent: 'bg-[#1877F2] text-white',
@@ -90,6 +97,7 @@ const PLATFORM_CARDS: {
   },
   {
     key: 'twitter',
+    slug: 'x',
     label: 'X / Twitter',
     handle: '@infinioai • Widescreen Post',
     accent: 'bg-[#17152B] text-white',
@@ -97,13 +105,25 @@ const PLATFORM_CARDS: {
   },
 ];
 
+const FORMAT_TO_SLUG: Record<PosterFormatId, VariantSlug> = {
+  'li-fb-feed': 'li',
+  'ig-portrait': 'ig',
+  'ig-square': 'fb',
+  'x-landscape': 'x',
+  'ig-story': 'story',
+};
+
 interface SharedPostViewProps {
   post: ScheduledPost;
   custom: SharedPostCustomization;
+  focusedVariant?: VariantSlug;
 }
 
-export function SharedPostView({ post, custom }: SharedPostViewProps) {
-  const [viewMode, setViewMode] = useState<'variations' | 'all-sizes'>('variations');
+export function SharedPostView({ post, custom, focusedVariant }: SharedPostViewProps) {
+  const [viewMode, setViewMode] = useState<'variations' | 'all-sizes'>(
+    focusedVariant === 'story' ? 'all-sizes' : 'variations'
+  );
+  const [activeFilter, setActiveFilter] = useState<'all' | VariantSlug>(focusedVariant || 'all');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -145,9 +165,10 @@ export function SharedPostView({ post, custom }: SharedPostViewProps) {
     [custom, collagePhotos, photo.src]
   );
 
-  const getShareUrl = () => {
-    if (typeof window !== 'undefined') return `${window.location.origin}/p/${post.id}`;
-    return `/p/${post.id}`;
+  const getShareUrl = (slug?: VariantSlug) => {
+    const path = slug ? `/p/${post.id}/${slug}` : `/p/${post.id}`;
+    if (typeof window !== 'undefined') return `${window.location.origin}${path}`;
+    return path;
   };
 
   const handleCopy = async (text: string, key: string) => {
@@ -267,7 +288,12 @@ export function SharedPostView({ post, custom }: SharedPostViewProps) {
               Request Changes
             </button>
             <button
-              onClick={() => handleCopy(getShareUrl(), 'header-link')}
+              onClick={() =>
+                handleCopy(
+                  getShareUrl(activeFilter === 'all' ? undefined : activeFilter),
+                  'header-link'
+                )
+              }
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#6B2FF5]/30 bg-[#ECE9F8]/70 px-3 py-2 text-xs font-bold text-[#6B2FF5] transition hover:bg-[#ECE9F8]"
             >
               {copiedKey === 'header-link' ? (
@@ -340,57 +366,100 @@ export function SharedPostView({ post, custom }: SharedPostViewProps) {
           {/* LEFT 8 COLS: Platform Variations OR All 5 Sizes */}
           <div className="xl:col-span-8">
             {viewMode === 'variations' ? (
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                {PLATFORM_CARDS.map((card) => {
-                  const fmt =
-                    POSTER_FORMATS.find((f) => f.id === card.formatId) || POSTER_FORMATS[0];
-                  const pData = post.platforms[card.key];
-                  const caption = custom.captionOverrides?.[card.key] ?? pData.caption;
-                  const fullText = `${caption}\n\n${pData.hashtags.join(' ')}`;
-
-                  return (
-                    <article
-                      key={card.key}
-                      className="flex flex-col overflow-hidden rounded-3xl border border-[#17152B]/10 bg-white shadow-sm"
+              <div className="space-y-4">
+                {activeFilter !== 'all' && (
+                  <div className="flex items-center justify-between rounded-2xl border border-[#6B2FF5]/20 bg-[#ECE9F8]/60 px-4 py-2.5 text-xs">
+                    <span className="font-bold text-[#17152B]">
+                      Focused Variation:{' '}
+                      <code className="rounded bg-white px-2 py-0.5 text-[#6B2FF5]">
+                        /p/{post.id}/{activeFilter}
+                      </code>
+                    </span>
+                    <button
+                      onClick={() => setActiveFilter('all')}
+                      className="font-bold text-[#6B2FF5] hover:underline"
                     >
-                      {/* Platform Ribbon Header */}
-                      <div className="flex items-center justify-between border-b border-[#17152B]/8 px-4 py-3">
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${card.accent}`}
-                          >
-                            {card.label}
-                          </span>
-                          <span className="text-[11px] font-semibold text-[#64607D]">
-                            {fmt.width}×{fmt.height} ({fmt.ratioLabel})
-                          </span>
+                      Show All 4 Variations
+                    </button>
+                  </div>
+                )}
+
+                <div
+                  className={`grid grid-cols-1 gap-5 ${
+                    activeFilter === 'all' ? 'md:grid-cols-2' : ''
+                  }`}
+                >
+                  {PLATFORM_CARDS.filter(
+                    (c) => activeFilter === 'all' || c.slug === activeFilter
+                  ).map((card) => {
+                    const fmt =
+                      POSTER_FORMATS.find((f) => f.id === card.formatId) || POSTER_FORMATS[0];
+                    const pData = post.platforms[card.key];
+                    const caption = custom.captionOverrides?.[card.key] ?? pData.caption;
+                    const fullText = `${caption}\n\n${pData.hashtags.join(' ')}`;
+
+                    return (
+                      <article
+                        key={card.key}
+                        className="flex flex-col overflow-hidden rounded-3xl border border-[#17152B]/10 bg-white shadow-sm"
+                      >
+                        {/* Platform Ribbon Header */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#17152B]/8 px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${card.accent}`}
+                            >
+                              {card.label}
+                            </span>
+                            <span className="text-[11px] font-semibold text-[#64607D]">
+                              {fmt.width}×{fmt.height}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() =>
+                                handleCopy(getShareUrl(card.slug), `url_${card.key}`)
+                              }
+                              title={`Copy /p/${post.id}/${card.slug}`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#F6F5FB] px-2 py-1 text-[11px] font-bold text-[#6B2FF5] transition hover:bg-[#ECE9F8]"
+                            >
+                              {copiedKey === `url_${card.key}` ? (
+                                <>
+                                  <Check className="h-3 w-3 text-emerald-600" />
+                                  URL Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Link2 className="h-3 w-3" />
+                                  Copy URL
+                                </>
+                              )}
+                            </button>
+                            <button
+                              onClick={() => handleCopy(fullText, `copy_${card.key}`)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#F6F5FB] px-2 py-1 text-[11px] font-bold text-[#17152B] transition hover:bg-[#ECE9F8] hover:text-[#6B2FF5]"
+                            >
+                              {copiedKey === `copy_${card.key}` ? (
+                                <>
+                                  <Check className="h-3 w-3 text-emerald-600" />
+                                  Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" />
+                                  Copy
+                                </>
+                              )}
+                            </button>
+                            <button
+                              onClick={() => downloadSinglePoster(post, fmt, basePosterOptions)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#ECE9F8] px-2 py-1 text-[11px] font-bold text-[#6B2FF5] transition hover:bg-[#6B2FF5] hover:text-white"
+                            >
+                              <Download className="h-3 w-3" />
+                              PNG
+                            </button>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            onClick={() => handleCopy(fullText, `copy_${card.key}`)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#F6F5FB] px-2.5 py-1 text-[11px] font-bold text-[#17152B] transition hover:bg-[#ECE9F8] hover:text-[#6B2FF5]"
-                          >
-                            {copiedKey === `copy_${card.key}` ? (
-                              <>
-                                <Check className="h-3 w-3 text-emerald-600" />
-                                Copied
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3 w-3" />
-                                Copy
-                              </>
-                            )}
-                          </button>
-                          <button
-                            onClick={() => downloadSinglePoster(post, fmt, basePosterOptions)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#ECE9F8] px-2.5 py-1 text-[11px] font-bold text-[#6B2FF5] transition hover:bg-[#6B2FF5] hover:text-white"
-                          >
-                            <Download className="h-3 w-3" />
-                            PNG
-                          </button>
-                        </div>
-                      </div>
 
                       {/* Mockup Social Profile Header */}
                       <div className="flex items-center gap-2.5 px-4 pt-3.5">
@@ -447,30 +516,46 @@ export function SharedPostView({ post, custom }: SharedPostViewProps) {
                     </article>
                   );
                 })}
+                </div>
               </div>
             ) : (
               /* ALL 5 POSTER SIZES & DOWNLOADS GRID */
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {POSTER_FORMATS.map((fmt) => (
-                  <div
-                    key={fmt.id}
-                    className="flex flex-col rounded-3xl border border-[#17152B]/8 bg-white p-4 shadow-sm"
-                  >
-                    <div className="mb-3 flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-bold text-[#17152B]">{fmt.label}</div>
-                        <div className="text-[11px] text-[#64607D]">
-                          {fmt.width}×{fmt.height}px • {fmt.platforms}
+                {POSTER_FORMATS.map((fmt) => {
+                  const slug = FORMAT_TO_SLUG[fmt.id];
+                  return (
+                    <div
+                      key={fmt.id}
+                      className="flex flex-col rounded-3xl border border-[#17152B]/8 bg-white p-4 shadow-sm"
+                    >
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-bold text-[#17152B]">{fmt.label}</div>
+                          <div className="text-[11px] text-[#64607D]">
+                            {fmt.width}×{fmt.height}px • /p/{post.id}/{slug}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => handleCopy(getShareUrl(slug), `size_url_${fmt.id}`)}
+                            className="inline-flex items-center gap-1 rounded-xl bg-[#F6F5FB] px-2.5 py-1.5 text-xs font-bold text-[#6B2FF5] transition hover:bg-[#ECE9F8]"
+                          >
+                            {copiedKey === `size_url_${fmt.id}` ? (
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            ) : (
+                              <Link2 className="h-3.5 w-3.5" />
+                            )}
+                            {copiedKey === `size_url_${fmt.id}` ? 'Copied' : 'URL'}
+                          </button>
+                          <button
+                            onClick={() => downloadSinglePoster(post, fmt, basePosterOptions)}
+                            className="inline-flex items-center gap-1 rounded-xl bg-[#ECE9F8] px-3 py-1.5 text-xs font-bold text-[#6B2FF5] transition hover:bg-[#6B2FF5] hover:text-white"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            PNG
+                          </button>
                         </div>
                       </div>
-                      <button
-                        onClick={() => downloadSinglePoster(post, fmt, basePosterOptions)}
-                        className="inline-flex items-center gap-1 rounded-xl bg-[#ECE9F8] px-3 py-1.5 text-xs font-bold text-[#6B2FF5] transition hover:bg-[#6B2FF5] hover:text-white"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Download PNG
-                      </button>
-                    </div>
                     <div className="flex flex-1 items-center justify-center rounded-2xl bg-[#FAF9FE] p-4">
                       <div
                         className="overflow-hidden rounded-xl shadow-lg ring-1 ring-[#17152B]/10"
@@ -486,7 +571,8 @@ export function SharedPostView({ post, custom }: SharedPostViewProps) {
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

@@ -109,7 +109,7 @@ export function CalendarStudio() {
   const [activeTab, setActiveTab] = useState<'week1' | 'week2' | 'repo'>('week1');
   const [repoFilter, setRepoFilter] = useState<'all' | 'collages' | 'single'>('all');
   const [activeCollageSlot, setActiveCollageSlot] = useState<number>(0);
-  const [showShareBar, setShowShareBar] = useState<boolean>(false);
+  const [showShareBar, setShowShareBar] = useState<boolean>(true);
   const [selectedPostId, setSelectedPostId] = useState<string>(ALL_POSTS[0].id);
   const [selectedFormatId, setSelectedFormatId] = useState<PosterFormatId>('ig-square');
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformKey>('linkedin');
@@ -330,9 +330,18 @@ export function CalendarStudio() {
   const activeCaption =
     currentCustom.captionOverrides?.[selectedPlatform] ?? platformData.caption;
 
-  const getPostShareUrl = (postId: string) => {
-    if (typeof window !== 'undefined') return `${window.location.origin}/p/${postId}`;
-    return `/p/${postId}`;
+  const getPostShareUrl = (postId: string, variant?: 'li' | 'ig' | 'fb' | 'x' | 'story') => {
+    const path = variant ? `/p/${postId}/${variant}` : `/p/${postId}`;
+    if (typeof window !== 'undefined') return `${window.location.origin}${path}`;
+    return path;
+  };
+
+  const formatToVariantSlug = (fmtId: PosterFormatId): 'li' | 'ig' | 'fb' | 'x' | 'story' => {
+    if (fmtId === 'li-fb-feed') return 'li';
+    if (fmtId === 'ig-portrait') return 'ig';
+    if (fmtId === 'ig-square') return 'fb';
+    if (fmtId === 'x-landscape') return 'x';
+    return 'story';
   };
 
   const handleCopy = async (text: string, key: string) => {
@@ -900,53 +909,95 @@ export function CalendarStudio() {
                 </div>
               </div>
 
-              {/* Minimal Individual Post Share Bar */}
+              {/* Minimal Individual Post & Optimized Variation Share URLs */}
               {showShareBar && (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#6B2FF5]/20 bg-[#ECE9F8]/55 px-3.5 py-2.5">
-                  <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <Link2 className="h-4 w-4 shrink-0 text-[#6B2FF5]" />
-                    <code className="truncate rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-[#17152B] ring-1 ring-[#17152B]/10">
-                      {getPostShareUrl(currentPost.id)}
-                    </code>
+                <div className="mb-4 space-y-2.5 rounded-2xl border border-[#6B2FF5]/20 bg-[#ECE9F8]/55 px-3.5 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                      <Link2 className="h-4 w-4 shrink-0 text-[#6B2FF5]" />
+                      <code className="truncate rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-[#17152B] ring-1 ring-[#17152B]/10">
+                        {getPostShareUrl(currentPost.id)}
+                      </code>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        onClick={() =>
+                          handleCopy(getPostShareUrl(currentPost.id), `share_bar_${currentPost.id}`)
+                        }
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#17152B] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#2a254d]"
+                      >
+                        {copiedKey === `share_bar_${currentPost.id}` ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-400" />
+                            Copied!
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            Copy Approval URL
+                          </>
+                        )}
+                      </button>
+                      <a
+                        href={`/p/${currentPost.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-[11px] font-bold text-[#6B2FF5] ring-1 ring-[#6B2FF5]/25 transition hover:bg-[#6B2FF5] hover:text-white"
+                      >
+                        Open
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(
+                          `${currentCustom.headline} — Infinio × GITEX Global 2026 (Review & Approve)\n${getPostShareUrl(currentPost.id)}`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700"
+                      >
+                        WhatsApp
+                      </a>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      onClick={() =>
-                        handleCopy(getPostShareUrl(currentPost.id), `share_bar_${currentPost.id}`)
-                      }
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#17152B] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#2a254d]"
-                    >
-                      {copiedKey === `share_bar_${currentPost.id}` ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-emerald-400" />
-                          Copied!
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          Copy Link
-                        </>
-                      )}
-                    </button>
-                    <a
-                      href={`/p/${currentPost.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-[11px] font-bold text-[#6B2FF5] ring-1 ring-[#6B2FF5]/25 transition hover:bg-[#6B2FF5] hover:text-white"
-                    >
-                      Open
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                    <a
-                      href={`https://wa.me/?text=${encodeURIComponent(
-                        `${currentCustom.headline} — Infinio × GITEX Global 2026\n${getPostShareUrl(currentPost.id)}`
-                      )}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700"
-                    >
-                      WhatsApp
-                    </a>
+
+                  {/* Per-Platform Optimized URL Generator Pills */}
+                  <div className="flex flex-wrap items-center gap-1.5 border-t border-[#6B2FF5]/15 pt-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#64607D]">
+                      Copy Optimized URL:
+                    </span>
+                    {(
+                      [
+                        { slug: 'li', label: 'LinkedIn (/li)' },
+                        { slug: 'ig', label: 'Instagram (/ig)' },
+                        { slug: 'fb', label: 'Facebook (/fb)' },
+                        { slug: 'x', label: 'X / Twitter (/x)' },
+                        { slug: 'story', label: 'Story 9:16 (/story)' },
+                      ] as const
+                    ).map((v) => {
+                      const k = `var_${currentPost.id}_${v.slug}`;
+                      return (
+                        <button
+                          key={v.slug}
+                          onClick={() =>
+                            handleCopy(getPostShareUrl(currentPost.id, v.slug), k)
+                          }
+                          title={`Copy ${getPostShareUrl(currentPost.id, v.slug)}`}
+                          className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#17152B] ring-1 ring-[#17152B]/10 transition hover:border-[#6B2FF5] hover:bg-[#6B2FF5] hover:text-white"
+                        >
+                          {copiedKey === k ? (
+                            <>
+                              <Check className="h-3 w-3 text-emerald-500" />
+                              Copied!
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3 text-[#6B2FF5]" />
+                              {v.label}
+                            </>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1034,16 +1085,36 @@ export function CalendarStudio() {
                             {fmt.width}×{fmt.height}px ({fmt.ratioLabel})
                           </div>
                         </div>
-                        <button
-                          onClick={() => {
-                            const { format: _f, ...rest } = posterOptions;
-                            downloadSinglePoster(currentPost, fmt, rest);
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#6B2FF5] shadow-sm ring-1 ring-[#6B2FF5]/20 transition hover:bg-[#6B2FF5] hover:text-white"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          PNG
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => {
+                              const slug = formatToVariantSlug(fmt.id);
+                              handleCopy(
+                                getPostShareUrl(currentPost.id, slug),
+                                `grid_url_${currentPost.id}_${slug}`
+                              );
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#17152B] shadow-sm ring-1 ring-[#17152B]/10 transition hover:bg-[#ECE9F8] hover:text-[#6B2FF5]"
+                          >
+                            {copiedKey ===
+                            `grid_url_${currentPost.id}_${formatToVariantSlug(fmt.id)}` ? (
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            ) : (
+                              <Link2 className="h-3.5 w-3.5 text-[#6B2FF5]" />
+                            )}
+                            URL
+                          </button>
+                          <button
+                            onClick={() => {
+                              const { format: _f, ...rest } = posterOptions;
+                              downloadSinglePoster(currentPost, fmt, rest);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#6B2FF5] shadow-sm ring-1 ring-[#6B2FF5]/20 transition hover:bg-[#6B2FF5] hover:text-white"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            PNG
+                          </button>
+                        </div>
                       </div>
                       <div className="flex flex-1 items-center justify-center rounded-xl bg-white p-3">
                         <div
