@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
-import { PHOTO_LIBRARY, SCHEDULED_POSTS } from '@/data/campaignData';
+import { ALL_POSTS, PHOTO_LIBRARY } from '@/data/campaignData';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +23,7 @@ export interface StoredPostCustomization {
 
 function buildDefaultDocs(): StoredPostCustomization[] {
   const now = new Date().toISOString();
-  return SCHEDULED_POSTS.map((post) => {
+  return ALL_POSTS.map((post) => {
     const ph = PHOTO_LIBRARY.find((p) => p.id === post.photoId) || PHOTO_LIBRARY[0];
     return {
       postId: post.id,

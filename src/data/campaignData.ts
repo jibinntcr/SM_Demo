@@ -40,17 +40,17 @@ export interface PlatformCopy {
 }
 
 export interface ScheduledPost {
-  id: string; // e.g., 'd01-am'
-  week: 1 | 2;
-  dayNumber: number; // 1..14
-  slot: 'AM' | 'PM';
+  id: string; // e.g., 'd01-am' or 'repo-01'
+  week: 0 | 1 | 2; // 0 = Unscheduled Repo
+  dayNumber: number; // 1..14 for scheduled, 0 for repo
+  slot: 'AM' | 'PM' | 'REPO';
   slotTimeLabel: string;
   dateISO: string;
   dateDisplay: string;
   weekday: string;
   pillar: string;
   photoId: string;
-  bonusPhotoId?: string; // Ensures all 31/31 photos are showcased
+  bonusPhotoId?: string;
   defaultTheme: PosterTheme;
   poster: {
     headline: string;
@@ -151,6 +151,23 @@ export const PHOTO_LIBRARY: PhotoAsset[] = [
   { id: 'p29', filename: 'IMG-20261211-WA0069.jpg', src: '/photos/IMG-20261211-WA0069.jpg', label: 'Smart Innovation & Connected Tech', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.45 },
   { id: 'p30', filename: 'IMG-20261212-WA0103.jpg', src: '/photos/IMG-20261212-WA0103.jpg', label: 'Humanoid AI Robots on Floor (Wide)', orientation: 'landscape', defaultFocalX: 0.58, defaultFocalY: 0.35 },
   { id: 'p31', filename: 'IMG-20261212-WA0104.jpg', src: '/photos/IMG-20261212-WA0104.jpg', label: 'Humanoid AI Robots on Floor (Portrait)', orientation: 'portrait', defaultFocalX: 0.52, defaultFocalY: 0.25 },
+  // Curated Google Photos Album Additions (Unscheduled PR Poster Repo)
+  { id: 'v01', filename: 'vault_01.jpg', src: '/photos/vault_01.jpg', label: 'COK to Dubai Global Flight Map', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.48 },
+  { id: 'v02', filename: 'vault_02.jpg', src: '/photos/vault_02.jpg', label: 'Dubai International Flags Avenue at Night', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v03', filename: 'vault_03.jpg', src: '/photos/vault_03.jpg', label: 'Infinio Leadership Duo — Downtown Dubai Skyline', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.55 },
+  { id: 'v04', filename: 'vault_04.jpg', src: '/photos/vault_04.jpg', label: 'Dubai Fountain & Skyline Night Panorama', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v05', filename: 'vault_05.jpg', src: '/photos/vault_05.jpg', label: 'Infinio Leadership at Dubai Fountain', orientation: 'landscape', defaultFocalX: 0.42, defaultFocalY: 0.48 },
+  { id: 'v06', filename: 'vault_06.jpg', src: '/photos/vault_06.jpg', label: 'Illuminated Architectural Light Tunnel — Dubai', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v07', filename: 'vault_07.jpg', src: '/photos/vault_07.jpg', label: 'Burj Khalifa Night Silhouette', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.35 },
+  { id: 'v08', filename: 'vault_08.jpg', src: '/photos/vault_08.jpg', label: 'Downtown Dubai Futuristic Skyline Plaza', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v09', filename: 'vault_09.jpg', src: '/photos/vault_09.jpg', label: 'Infinio Leadership with Burj Khalifa Backdrop', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.45 },
+  { id: 'v10', filename: 'vault_10.jpg', src: '/photos/vault_10.jpg', label: 'Infinio Team of 3 in Dubai', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.38 },
+  { id: 'v11', filename: 'vault_11.jpg', src: '/photos/vault_11.jpg', label: 'Infinio Team at Dubai Waterfront', orientation: 'landscape', defaultFocalX: 0.48, defaultFocalY: 0.38 },
+  { id: 'v12', filename: 'vault_12.jpg', src: '/photos/vault_12.jpg', label: 'Executive Portrait at Dubai Marina Waterfront', orientation: 'landscape', defaultFocalX: 0.48, defaultFocalY: 0.38 },
+  { id: 'v13', filename: 'vault_13.jpg', src: '/photos/vault_13.jpg', label: 'Evolve Tech Pavilion at GITEX Global 2026', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.3 },
+  { id: 'v14', filename: 'vault_14.jpg', src: '/photos/vault_14.jpg', label: 'GITEX Global Dubai 2026 Stage & Crowd', orientation: 'portrait', defaultFocalX: 0.48, defaultFocalY: 0.4 },
+  { id: 'v15', filename: 'vault_15.jpg', src: '/photos/vault_15.jpg', label: 'Inside The GITEX Summit Glowing Lounge', orientation: 'portrait', defaultFocalX: 0.5, defaultFocalY: 0.4 },
+  { id: 'v16', filename: 'vault_16.jpg', src: '/photos/vault_16.jpg', label: 'GITEX Summit Main-Stage Innovation Showcase', orientation: 'landscape', defaultFocalX: 0.5, defaultFocalY: 0.42 },
 ];
 
 interface RawPostSeed {
@@ -535,3 +552,227 @@ const SEEDS: RawPostSeed[] = [
 ];
 
 export const SCHEDULED_POSTS: ScheduledPost[] = SEEDS.map(makePost);
+
+interface RepoSeed {
+  num: number;
+  pillar: string;
+  photoId: string;
+  theme: PosterTheme;
+  headline: string;
+  subtitle: string;
+  liLead: string;
+  igLead: string;
+  fbLead: string;
+  xLead: string;
+  tags: string[];
+}
+
+function makeRepoPost(r: RepoSeed): ScheduledPost {
+  return {
+    id: `repo-${String(r.num).padStart(2, '0')}`,
+    week: 0,
+    dayNumber: 0,
+    slot: 'REPO',
+    slotTimeLabel: 'Unscheduled Repo',
+    dateISO: 'UNSCHEDULED',
+    dateDisplay: `Repo #${String(r.num).padStart(2, '0')}`,
+    weekday: 'Vault',
+    pillar: r.pillar,
+    photoId: r.photoId,
+    defaultTheme: r.theme,
+    poster: {
+      headline: r.headline,
+      subtitle: r.subtitle,
+      eventTag: 'GITEX GLOBAL 2026 • DUBAI',
+      website: 'infinioai.com',
+    },
+    platforms: {
+      linkedin: {
+        bestTime: 'Flexible — Assign Date Later',
+        caption: `${r.liLead}\n\nInfinio Technology Solutions empowers organisations with custom software development, AI workflow automation, corporate AI training, and digital growth.\n\nExplore more: https://infinioai.com/`,
+        hashtags: ['#GITEXGlobal2026', '#Infinio', ...r.tags],
+      },
+      instagram: {
+        bestTime: 'Flexible — Assign Date Later',
+        caption: `${r.igLead}\n\nCustom Software • AI Automation • Corporate Training\n👉 infinioai.com`,
+        hashtags: ['#GITEX2026', '#InfinioAI', '#Dubai', ...r.tags.slice(0, 3)],
+      },
+      facebook: {
+        bestTime: 'Flexible — Assign Date Later',
+        caption: `${r.fbLead}\n\nVisit us at https://infinioai.com/`,
+        hashtags: ['#InfinioTechnologySolutions', '#GITEXGlobal2026', ...r.tags.slice(0, 2)],
+      },
+      twitter: {
+        bestTime: 'Flexible — Assign Date Later',
+        caption: `${r.xLead}\n\n→ https://infinioai.com/`,
+        hashtags: ['#GITEX2026', '#InfinioAI', r.tags[0] || '#DubaiTech'],
+      },
+    },
+  };
+}
+
+const REPO_SEEDS: RepoSeed[] = [
+  {
+    num: 1, pillar: 'Global Journey', photoId: 'v01', theme: 'press-minimal',
+    headline: 'Cochin to Dubai.',
+    subtitle: 'Global engineering. Borderless delivery.',
+    liLead: 'From our engineering & training studios at Cochin International Airport Aero Park straight to GITEX Global 2026 in Dubai — Infinio Technology Solutions builds world-class software & AI for clients across continents.',
+    igLead: 'COK ✈️ DXB. Carrying a decade of software & AI innovation from Cochin straight to GITEX Global Dubai 2026! 🌍⚡',
+    fbLead: 'From Cochin to Dubai — Infinio Technology Solutions takes Indian tech innovation to the global stage at GITEX 2026!',
+    xLead: 'COK → DXB. Taking Infinio’s custom software, AI automation & corporate training to the world stage at #GITEXGlobal2026.',
+    tags: ['#GlobalDelivery', '#CochinToDubai', '#TechInnovation'],
+  },
+  {
+    num: 2, pillar: 'Global Presence', photoId: 'v02', theme: 'luminous-pr',
+    headline: 'Among Global Nations.',
+    subtitle: 'Standing proud at GITEX Dubai 2026',
+    liLead: 'Walking down the illuminated avenue of international flags in Dubai — a proud moment representing Indian software engineering, AI automation, and enterprise training alongside innovators from 120+ countries.',
+    igLead: 'Under the flags of the world in Dubai. 🌍✨ Proudly representing Infinio Technology Solutions at GITEX Global 2026.',
+    fbLead: 'Standing among 120+ nations in Dubai for GITEX Global 2026 — proud moments for Team Infinio!',
+    xLead: '120+ nations gathered in Dubai for #GITEXGlobal2026. Proud to represent Infinio on the global stage.',
+    tags: ['#GlobalStage', '#Dubai', '#DigitalTransformation'],
+  },
+  {
+    num: 3, pillar: 'Leadership Duo', photoId: 'v03', theme: 'editorial-split',
+    headline: 'Leadership in Sync.',
+    subtitle: 'Charting Infinio’s 2027 global roadmap',
+    liLead: 'Evening reflections along the Downtown Dubai skyline after a packed day at GITEX Global 2026 — aligning our leadership vision around enterprise AI automation, scalable products, and international partnerships.',
+    igLead: 'Downtown Dubai nights & bold 2027 plans. ✨🚀 Infinio leadership charting what’s next.',
+    fbLead: 'Reflecting on an inspiring week at GITEX Global 2026 against the iconic Downtown Dubai skyline!',
+    xLead: 'Downtown Dubai nights after a landmark #GITEXGlobal2026. Aligning Infinio’s 2027 vision.',
+    tags: ['#Leadership', '#DowntownDubai', '#2027Vision'],
+  },
+  {
+    num: 4, pillar: 'Dubai Inspiration', photoId: 'v04', theme: 'press-minimal',
+    headline: 'Where Ambition Rises.',
+    subtitle: 'Inspired by Dubai’s relentless innovation',
+    liLead: 'Dubai’s skyline is a living testament to bold execution. At Infinio Technology Solutions, we bring that same relentless ambition to every custom web platform, mobile app, and AI workflow we build.',
+    igLead: 'Where bold vision meets world-class execution. ✨ Dubai nights during GITEX Global 2026.',
+    fbLead: 'The breathtaking energy of Downtown Dubai — fueling fresh inspiration for our 2027 technology roadmap!',
+    xLead: 'Dubai reminds you what bold execution looks like. Bringing that exact energy to every Infinio client in 2027.',
+    tags: ['#DubaiSkyline', '#Ambition', '#Innovation'],
+  },
+  {
+    num: 5, pillar: 'Executive Reflection', photoId: 'v05', theme: 'gallery-white',
+    headline: 'Momentum in Motion.',
+    subtitle: 'Carrying GITEX energy into 2027',
+    liLead: 'Taking a moment by the Dubai Fountain to reflect on the partnerships, AI breakthroughs, and enterprise opportunities sparked during GITEX Global 2026.',
+    igLead: 'Momentum in motion. ✨ From the Dubai Fountain to the future of intelligent software.',
+    fbLead: 'Grateful for an unforgettable week of innovation and global connections in Dubai!',
+    xLead: 'Momentum in motion from #Dubai. Ready to turn #GITEX2026 insights into 2027 client wins.',
+    tags: ['#DubaiFountain', '#Momentum', '#TechLeadership'],
+  },
+  {
+    num: 6, pillar: 'Design & Craft', photoId: 'v06', theme: 'luminous-pr',
+    headline: 'Illuminating What’s Next.',
+    subtitle: 'Modern software crafted with clarity',
+    liLead: 'Great digital experiences feel luminous, intuitive, and effortless. Whether building custom apps, DAOZ360, Infinitask, or Infinio LMS, we engineer technology that lights the path forward.',
+    igLead: 'Walking into a brighter digital future. ✨💡 Custom software & AI automation by Infinio.',
+    fbLead: 'Illuminating the path to 2027 with smarter software, AI automation, and corporate training!',
+    xLead: 'Illuminating what’s next for enterprise software & AI in 2027.',
+    tags: ['#FutureTech', '#ProductCraft', '#InfinioLMS'],
+  },
+  {
+    num: 7, pillar: 'Sky-High Standards', photoId: 'v07', theme: 'press-minimal',
+    headline: 'Built to Reach Higher.',
+    subtitle: 'Enterprise software engineered without limits',
+    liLead: 'Looking up at the Burj Khalifa — a global icon of engineering without limits. At Infinio, we hold every software architecture, AI automation pipeline, and training cohort to the same sky-high standard.',
+    igLead: 'Aim higher. Build bolder. ✨🏙️ Engineering without limits at Infinio Technology Solutions.',
+    fbLead: 'Sky-high engineering standards inspired by Dubai’s iconic Burj Khalifa!',
+    xLead: 'Engineering without limits. Sky-high standards for custom software & enterprise AI.',
+    tags: ['#BurjKhalifa', '#EngineeringExcellence', '#ScaleUp'],
+  },
+  {
+    num: 8, pillar: 'Future Cities', photoId: 'v08', theme: 'gallery-white',
+    headline: 'Designed for Tomorrow.',
+    subtitle: 'Digital infrastructure for modern businesses',
+    liLead: 'Cities built for tomorrow run on intelligent software today. Infinio partners with forward-thinking organisations to modernise legacy systems, automate workflows with AI, and accelerate digital growth.',
+    igLead: 'Built for tomorrow. ✨ Modern digital ecosystems engineered by Infinio.',
+    fbLead: 'Modernising businesses for the 2027 digital economy — discover Infinio Technology Solutions.',
+    xLead: 'Forward-thinking organisations run on intelligent software. Modernise for 2027 with Infinio.',
+    tags: ['#SmartBusiness', '#CloudEngineering', '#DigitalGrowth'],
+  },
+  {
+    num: 9, pillar: 'Executive Brand', photoId: 'v09', theme: 'editorial-split',
+    headline: 'Vision Meets Execution.',
+    subtitle: 'Infinio leadership in Dubai for GITEX 2026',
+    liLead: 'Standing beneath the Burj Khalifa during GITEX Global 2026 — proud of how far Infinio Technology Solutions has come since 2016: 300+ projects delivered, 100+ organisations served, and 10,000+ trained.',
+    igLead: 'Vision meets execution under the Dubai sky. ✨🚀 10 years of building what matters.',
+    fbLead: 'Proud moments in Dubai celebrating a decade of software, AI, and training excellence at Infinio!',
+    xLead: 'Vision meets execution. 300+ projects, 100+ organisations, 10,000+ trained since 2016.',
+    tags: ['#BurjKhalifa', '#InfinioLeadership', '#Milestone'],
+  },
+  {
+    num: 10, pillar: 'Team & Culture', photoId: 'v10', theme: 'gallery-white',
+    headline: 'The Team Behind Infinio.',
+    subtitle: 'United in Dubai for GITEX Global 2026',
+    liLead: 'Great technology is always built by great people. Team Infinio together in Dubai during GITEX Global 2026 — energized, aligned, and ready to deliver breakthrough software and AI solutions in 2027.',
+    igLead: 'The people behind the technology! 🤝✨ Team Infinio together in Dubai for GITEX 2026.',
+    fbLead: 'Meet the team driving innovation at Infinio Technology Solutions — captured together in Dubai!',
+    xLead: 'Great software starts with a great team. Team Infinio together in Dubai for #GITEXGlobal2026.',
+    tags: ['#TeamInfinio', '#CompanyCulture', '#PeopleFirst'],
+  },
+  {
+    num: 11, pillar: 'Team Collaboration', photoId: 'v11', theme: 'editorial-split',
+    headline: 'Stronger Together.',
+    subtitle: 'Collaboration that powers 300+ projects',
+    liLead: 'Between summit sessions and client meetings across Dubai, our team took a moment to celebrate the collaborative spirit that has powered 300+ successful software and training engagements.',
+    igLead: 'Stronger together in Dubai! 🚀✨ Collaboration is the heart of everything we build at Infinio.',
+    fbLead: 'Team Infinio on the move in Dubai — bringing fresh global perspectives back to every client project!',
+    xLead: 'Stronger together. The collaborative team behind 300+ delivered software & AI projects.',
+    tags: ['#Teamwork', '#Infinio', '#TechTeam'],
+  },
+  {
+    num: 12, pillar: 'Global Outlook', photoId: 'v12', theme: 'gallery-white',
+    headline: 'Fresh Global Horizon.',
+    subtitle: 'Expanding Infinio’s international footprint',
+    liLead: 'Looking out across Dubai’s waterfront with a clear horizon for 2027 — expanding Infinio’s footprint across custom software engineering, AI workflow automation, and corporate upskilling.',
+    igLead: 'Clear skies and bold horizons for 2027. 🌊✨ Expanding global partnerships from Dubai.',
+    fbLead: 'New horizons ahead! Infinio Technology Solutions is expanding global software & AI partnerships for 2027.',
+    xLead: 'Clear horizons for 2027. Expanding Infinio’s global software, AI & corporate training footprint.',
+    tags: ['#GlobalGrowth', '#DubaiMarina', '#EnterpriseTech'],
+  },
+  {
+    num: 13, pillar: 'Ecosystem Spotlight', photoId: 'v13', theme: 'editorial-split',
+    headline: 'Evolving Enterprise Tech.',
+    subtitle: 'Exploring next-gen showcases at GITEX 2026',
+    liLead: 'Exploring cutting-edge enterprise transformation pavilions across GITEX Global 2026 — bringing proven modern architectures and practical AI playbooks directly to Infinio’s clients.',
+    igLead: 'Always evolving. Always learning. ⚡ Exploring enterprise showcases on the GITEX Global 2026 floor.',
+    fbLead: 'Discovering the latest enterprise tech innovations at GITEX Global 2026 in Dubai!',
+    xLead: 'Always evolving. Bringing the sharpest enterprise tech insights from #GITEX2026 straight to our clients.',
+    tags: ['#EnterpriseTech', '#TechEvolution', '#GITEXFloor'],
+  },
+  {
+    num: 14, pillar: 'GITEX Main Stage', photoId: 'v14', theme: 'press-minimal',
+    headline: 'Front Row to the Future.',
+    subtitle: 'Live at GITEX Global Dubai 2026',
+    liLead: 'Front row at GITEX Global Dubai 2026 alongside global tech titans Intel, Microsoft, Huawei, AWS, and Snowflake — staying ahead of the curve so our clients always build with tomorrow’s tools today.',
+    igLead: 'Front row to the future of tech! ⚡🌍 Live from the GITEX Global Dubai 2026 main hall.',
+    fbLead: 'Front-row seats to global innovation at GITEX Global Dubai 2026!',
+    xLead: 'Front row to the future at #GITEXGlobal2026 Dubai. Bringing tomorrow’s enterprise tech to our clients today.',
+    tags: ['#FrontRowTech', '#EnterpriseAI', '#DubaiEvents'],
+  },
+  {
+    num: 15, pillar: 'Summit Energy', photoId: 'v15', theme: 'luminous-pr',
+    headline: 'Inside the Innovation Hub.',
+    subtitle: 'Where ideas become enterprise software',
+    liLead: 'The atmosphere inside The GITEX Summit lounge — where founders, architects, and AI leaders traded real-world playbooks on scaling intelligent automation across teams.',
+    igLead: 'Neon lights, big ideas, unstoppable energy inside The GITEX Summit hall! ⚡✨',
+    fbLead: 'Inside the vibrant GITEX Summit hall in Dubai — soaking in the future of AI and software!',
+    xLead: 'Inside the innovation hub at #TheGITEXSummit 2026. Turning global ideas into shipped software.',
+    tags: ['#GITEXSummit', '#InnovationHub', '#AIWorkflows'],
+  },
+  {
+    num: 16, pillar: 'Tech Innovation', photoId: 'v16', theme: 'press-minimal',
+    headline: 'Reimagining What’s Possible.',
+    subtitle: 'Main-stage breakthroughs at GITEX 2026',
+    liLead: 'From nostalgic hardware milestones to next-generation autonomous AI — GITEX Global 2026 celebrated how far technology has evolved and how fast 2027 will move. Ready to evolve with us?',
+    igLead: 'From retro tech roots to AI-powered futures. 🚀✨ Main-stage moments from The GITEX Summit 2026.',
+    fbLead: 'Celebrating the rapid evolution of technology on the main stage of The GITEX Summit 2026!',
+    xLead: 'Reimagining what’s possible on the main stage of #TheGITEXSummit 2026. Build what’s next with Infinio.',
+    tags: ['#TechEvolution', '#FutureOfTech', '#BuildWithInfinio'],
+  },
+];
+
+export const VAULT_POSTS: ScheduledPost[] = REPO_SEEDS.map(makeRepoPost);
+export const ALL_POSTS: ScheduledPost[] = [...SCHEDULED_POSTS, ...VAULT_POSTS];

@@ -24,6 +24,7 @@ import {
   Type,
 } from 'lucide-react';
 import {
+  ALL_POSTS,
   BRAND_INFO,
   PHOTO_LIBRARY,
   POSTER_FORMATS,
@@ -32,6 +33,7 @@ import {
   PosterTheme,
   SCHEDULED_POSTS,
   ScheduledPost,
+  VAULT_POSTS,
 } from '@/data/campaignData';
 import { PosterCanvas } from '@/components/PosterCanvas';
 import { FitMode } from '@/utils/posterRenderer';
@@ -76,7 +78,7 @@ const THEME_OPTIONS: { id: PosterTheme; name: string; desc: string }[] = [
 
 function buildInitialState(): Record<string, PostCustomization> {
   const map: Record<string, PostCustomization> = {};
-  for (const post of SCHEDULED_POSTS) {
+  for (const post of ALL_POSTS) {
     const ph = PHOTO_LIBRARY.find((p) => p.id === post.photoId) || PHOTO_LIBRARY[0];
     map[post.id] = {
       photoId: ph.id,
@@ -97,8 +99,8 @@ function buildInitialState(): Record<string, PostCustomization> {
 }
 
 export function CalendarStudio() {
-  const [activeWeek, setActiveWeek] = useState<1 | 2>(1);
-  const [selectedPostId, setSelectedPostId] = useState<string>(SCHEDULED_POSTS[0].id);
+  const [activeTab, setActiveTab] = useState<'week1' | 'week2' | 'repo'>('week1');
+  const [selectedPostId, setSelectedPostId] = useState<string>(ALL_POSTS[0].id);
   const [selectedFormatId, setSelectedFormatId] = useState<PosterFormatId>('ig-square');
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformKey>('linkedin');
   const [studioView, setStudioView] = useState<'single' | 'all-sizes'>('single');
@@ -185,11 +187,16 @@ export function CalendarStudio() {
     }, 350);
   }, []);
 
+  const activeList = useMemo(
+    () => (activeTab === 'repo' ? VAULT_POSTS : SCHEDULED_POSTS),
+    [activeTab]
+  );
+
   const currentIndex = useMemo(
-    () => Math.max(0, SCHEDULED_POSTS.findIndex((p) => p.id === selectedPostId)),
+    () => Math.max(0, ALL_POSTS.findIndex((p) => p.id === selectedPostId)),
     [selectedPostId]
   );
-  const currentPost: ScheduledPost = SCHEDULED_POSTS[currentIndex] || SCHEDULED_POSTS[0];
+  const currentPost: ScheduledPost = ALL_POSTS[currentIndex] || ALL_POSTS[0];
   const currentCustom = customizations[currentPost.id];
   const currentFormat =
     POSTER_FORMATS.find((f) => f.id === selectedFormatId) || POSTER_FORMATS[0];
@@ -197,7 +204,8 @@ export function CalendarStudio() {
     PHOTO_LIBRARY.find((p) => p.id === currentCustom.photoId) || PHOTO_LIBRARY[0];
 
   const weekDays = useMemo(() => {
-    const weekPosts = SCHEDULED_POSTS.filter((p) => p.week === activeWeek);
+    const wk = activeTab === 'week2' ? 2 : 1;
+    const weekPosts = SCHEDULED_POSTS.filter((p) => p.week === wk);
     const daysMap = new Map<
       number,
       {
@@ -223,21 +231,26 @@ export function CalendarStudio() {
       else entry.pm = p;
     }
     return Array.from(daysMap.values());
-  }, [activeWeek]);
+  }, [activeTab]);
 
   const postedCount = useMemo(
-    () => Object.values(customizations).filter((c) => c.status === 'posted').length,
+    () =>
+      SCHEDULED_POSTS.filter((p) => customizations[p.id]?.status === 'posted').length,
     [customizations]
   );
 
   const selectPost = (post: ScheduledPost) => {
     setSelectedPostId(post.id);
-    if (post.week !== activeWeek) setActiveWeek(post.week);
+    if (post.week === 0) setActiveTab('repo');
+    else if (post.week === 1) setActiveTab('week1');
+    else setActiveTab('week2');
   };
 
   const stepPost = (delta: number) => {
-    const nextIdx = (currentIndex + delta + SCHEDULED_POSTS.length) % SCHEDULED_POSTS.length;
-    selectPost(SCHEDULED_POSTS[nextIdx]);
+    const idx = activeList.findIndex((p) => p.id === selectedPostId);
+    const baseIdx = idx >= 0 ? idx : 0;
+    const nextIdx = (baseIdx + delta + activeList.length) % activeList.length;
+    selectPost(activeList[nextIdx]);
   };
 
   const updatePostCustom = (postId: string, patch: Partial<PostCustomization>) => {
@@ -326,17 +339,24 @@ export function CalendarStudio() {
     }
   };
 
-  const handleDownloadWeekZip = async () => {
-    const weekPosts = SCHEDULED_POSTS.filter((p) => p.week === activeWeek);
+  const handleDownloadSectionZip = async () => {
+    const targetPosts =
+      activeTab === 'repo'
+        ? VAULT_POSTS
+        : SCHEDULED_POSTS.filter((p) => p.week === (activeTab === 'week2' ? 2 : 1));
+    const label =
+      activeTab === 'repo'
+        ? `Unscheduled_Repo_${currentFormat.id}`
+        : `Week${activeTab === 'week2' ? 2 : 1}_${currentFormat.id}`;
     setExportState({
       active: true,
-      label: `Rendering Week ${activeWeek} (${weekPosts.length} posts × ${currentFormat.shortLabel})...`,
+      label: `Rendering ${targetPosts.length} posters (${currentFormat.shortLabel})...`,
       pct: 5,
     });
     try {
       await downloadWeekPackZip(
-        weekPosts,
-        `Week${activeWeek}_${currentFormat.id}`,
+        targetPosts,
+        label,
         (post) => {
           const c = customizations[post.id];
           const ph = PHOTO_LIBRARY.find((x) => x.id === c.photoId) || PHOTO_LIBRARY[0];
@@ -354,7 +374,7 @@ export function CalendarStudio() {
           };
         },
         currentFormat,
-        (pct, label) => setExportState({ active: true, label, pct })
+        (pct, progressLabel) => setExportState({ active: true, label: progressLabel, pct })
       );
     } finally {
       setExportState({ active: false, label: '', pct: 0 });
@@ -380,7 +400,7 @@ export function CalendarStudio() {
                   GITEX Global 2026 — PR Content Calendar
                 </span>
                 <span className="rounded-full bg-[#ECE9F8] px-2.5 py-0.5 text-[11px] font-bold text-[#6B2FF5]">
-                  31/31 Photos Used
+                  47 Photos • 16 Repo Posters
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
@@ -416,19 +436,21 @@ export function CalendarStudio() {
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
             <button
-              onClick={() => downloadCalendarCSV(SCHEDULED_POSTS)}
+              onClick={() => downloadCalendarCSV(ALL_POSTS)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#17152B]/10 bg-white px-3 py-2 text-xs font-semibold text-[#17152B] transition hover:border-[#6B2FF5]/40 hover:bg-[#F6F5FB]"
             >
               <Calendar className="h-3.5 w-3.5 text-[#6B2FF5]" />
-              Export 2-Week CSV
+              Export All CSV
             </button>
             <button
-              onClick={handleDownloadWeekZip}
+              onClick={handleDownloadSectionZip}
               disabled={exportState.active}
               className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-[#6B2FF5]/25 transition hover:opacity-95 disabled:opacity-60 infinio-gradient-bg"
             >
               <FolderArchive className="h-3.5 w-3.5" />
-              Download Week {activeWeek} ({currentFormat.shortLabel})
+              {activeTab === 'repo'
+                ? `Download Repo (16 × ${currentFormat.shortLabel})`
+                : `Download Week ${activeTab === 'week2' ? 2 : 1} (${currentFormat.shortLabel})`}
             </button>
           </div>
         </div>
@@ -455,15 +477,15 @@ export function CalendarStudio() {
         {/* 2-WEEK CALENDAR */}
         <section className="mb-6 rounded-3xl border border-[#17152B]/8 bg-white p-4 shadow-sm">
           <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="inline-flex rounded-xl bg-[#F6F5FB] p-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex flex-wrap rounded-xl bg-[#F6F5FB] p-1">
                 <button
                   onClick={() => {
-                    setActiveWeek(1);
+                    setActiveTab('week1');
                     if (currentPost.week !== 1) setSelectedPostId(SCHEDULED_POSTS[0].id);
                   }}
                   className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                    activeWeek === 1
+                    activeTab === 'week1'
                       ? 'bg-white text-[#17152B] shadow-sm'
                       : 'text-[#64607D] hover:text-[#17152B]'
                   }`}
@@ -472,20 +494,36 @@ export function CalendarStudio() {
                 </button>
                 <button
                   onClick={() => {
-                    setActiveWeek(2);
+                    setActiveTab('week2');
                     if (currentPost.week !== 2) setSelectedPostId(SCHEDULED_POSTS[14].id);
                   }}
                   className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                    activeWeek === 2
+                    activeTab === 'week2'
                       ? 'bg-white text-[#17152B] shadow-sm'
                       : 'text-[#64607D] hover:text-[#17152B]'
                   }`}
                 >
                   Week 2 • Dec 21–27
                 </button>
+                <button
+                  onClick={() => {
+                    setActiveTab('repo');
+                    if (currentPost.week !== 0) setSelectedPostId(VAULT_POSTS[0].id);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                    activeTab === 'repo'
+                      ? 'bg-[#6B2FF5] text-white shadow-sm'
+                      : 'text-[#6B2FF5] hover:bg-white/70'
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Poster Repo • 16 Unscheduled
+                </button>
               </div>
-              <span className="hidden text-xs font-medium text-[#64607D] md:inline">
-                Click any Morning (AM) or Evening (PM) card to preview, customize & download
+              <span className="hidden text-xs font-medium text-[#64607D] xl:inline">
+                {activeTab === 'repo'
+                  ? 'Ready-to-use GITEX & Dubai PR posters — unassigned to dates so you can schedule them anytime'
+                  : 'Click any Morning (AM) or Evening (PM) card to preview, customize & download'}
               </span>
             </div>
 
@@ -498,7 +536,9 @@ export function CalendarStudio() {
                 Prev
               </button>
               <span className="px-2 text-xs font-bold text-[#64607D]">
-                Post {currentIndex + 1} / {SCHEDULED_POSTS.length}
+                {activeTab === 'repo'
+                  ? `Repo ${Math.max(1, VAULT_POSTS.findIndex((p) => p.id === selectedPostId) + 1)} / ${VAULT_POSTS.length}`
+                  : `Post ${Math.max(1, SCHEDULED_POSTS.findIndex((p) => p.id === selectedPostId) + 1)} / ${SCHEDULED_POSTS.length}`}
               </span>
               <button
                 onClick={() => stepPost(1)}
@@ -510,7 +550,49 @@ export function CalendarStudio() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
+          {activeTab === 'repo' ? (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-8">
+              {VAULT_POSTS.map((post) => {
+                const active = post.id === selectedPostId;
+                const c = customizations[post.id];
+                const ph = PHOTO_LIBRARY.find((p) => p.id === c.photoId) || PHOTO_LIBRARY[0];
+                return (
+                  <button
+                    key={post.id}
+                    onClick={() => selectPost(post)}
+                    className={`group flex flex-col gap-1.5 rounded-xl border p-2 text-left transition-all ${
+                      active
+                        ? 'border-[#6B2FF5] bg-white shadow-md shadow-[#6B2FF5]/15 ring-2 ring-[#6B2FF5]/20'
+                        : 'border-[#17152B]/8 bg-[#FAF9FE] hover:border-[#6B2FF5]/35 hover:bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-extrabold text-[#6B2FF5]">
+                        {post.dateDisplay}
+                      </span>
+                      <span className="rounded bg-[#ECE9F8] px-1.5 py-0.5 text-[9px] font-bold text-[#64607D]">
+                        No Date
+                      </span>
+                    </div>
+                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-[#17152B]/5">
+                      <img
+                        src={ph.src}
+                        alt={c.headline}
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        style={{
+                          objectPosition: `${c.focalX * 100}% ${c.focalY * 100}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="truncate text-[11px] font-bold text-[#17152B]">
+                      {c.headline}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
             {weekDays.map((day) => (
               <div
                 key={day.dayNumber}
@@ -585,7 +667,8 @@ export function CalendarStudio() {
                 })}
               </div>
             ))}
-          </div>
+            </div>
+          )}
         </section>
 
         {/* WORKSPACE */}
@@ -596,8 +679,9 @@ export function CalendarStudio() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-lg bg-[#ECE9F8] px-2.5 py-1 text-xs font-bold text-[#6B2FF5]">
-                    Day {String(currentPost.dayNumber).padStart(2, '0')} • {currentPost.weekday},{' '}
-                    {currentPost.dateDisplay} ({currentPost.slot})
+                    {currentPost.week === 0
+                      ? `Unscheduled Poster Repo • ${currentPost.dateDisplay}`
+                      : `Day ${String(currentPost.dayNumber).padStart(2, '0')} • ${currentPost.weekday}, ${currentPost.dateDisplay} (${currentPost.slot})`}
                   </span>
                   <span className="rounded-lg bg-[#F6F5FB] px-2.5 py-1 text-xs font-semibold text-[#64607D]">
                     {currentPost.pillar}
@@ -820,7 +904,7 @@ export function CalendarStudio() {
                       }`}
                     >
                       <ImageIcon className="h-3.5 w-3.5" />
-                      All 31 Photos
+                      All 47 Photos
                     </button>
                   </div>
                   <button
@@ -1024,7 +1108,9 @@ export function CalendarStudio() {
             <div className="flex items-center justify-between gap-3 rounded-3xl border border-[#17152B]/8 bg-white px-5 py-4 shadow-sm">
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-[#6B2FF5]">
-                  {currentPost.weekday}, {currentPost.dateDisplay}, 2026 • {currentPost.slotTimeLabel}
+                  {currentPost.week === 0
+                    ? `Unscheduled PR Repo • ${currentPost.dateDisplay} (Assign Date Later)`
+                    : `${currentPost.weekday}, ${currentPost.dateDisplay}, 2026 • ${currentPost.slotTimeLabel}`}
                 </div>
                 <div className="mt-0.5 text-sm font-extrabold text-[#17152B]">
                   {currentPhoto.label}
