@@ -1,7 +1,55 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
+import { ALL_POSTS, PHOTO_LIBRARY } from '@/data/campaignData';
 
 export const dynamic = 'force-dynamic';
+
+export async function GET(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const seed = ALL_POSTS.find((p) => p.id === id);
+  if (!seed) {
+    return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+  }
+
+  const ph = PHOTO_LIBRARY.find((p) => p.id === seed.photoId) || PHOTO_LIBRARY[0];
+  const fallback = {
+    postId: seed.id,
+    photoId: ph.id,
+    focalX: ph.defaultFocalX,
+    focalY: ph.defaultFocalY,
+    theme: seed.defaultTheme,
+    fitMode: 'smart',
+    collageLayout: seed.defaultCollageLayout || 'single',
+    collagePhotoIds: seed.defaultCollagePhotoIds || [ph.id],
+    headline: seed.poster.headline,
+    subtitle: seed.poster.subtitle,
+    showSubtitle: true,
+    eventTag: seed.poster.eventTag,
+    website: seed.poster.website,
+    status: 'ready',
+    captionOverrides: {},
+  };
+
+  const db = await getDb();
+  if (!db) {
+    return NextResponse.json({ source: 'seed', item: fallback });
+  }
+
+  try {
+    const doc = await db
+      .collection('post_customizations')
+      .findOne({ postId: id }, { projection: { _id: 0 } });
+    return NextResponse.json({
+      source: doc ? 'mongodb' : 'seed',
+      item: doc ? { ...fallback, ...doc } : fallback,
+    });
+  } catch {
+    return NextResponse.json({ source: 'seed', item: fallback });
+  }
+}
 
 const ALLOWED_FIELDS = new Set([
   'photoId',

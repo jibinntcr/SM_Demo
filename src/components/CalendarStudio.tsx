@@ -16,9 +16,11 @@ import {
   Grid,
   Image as ImageIcon,
   Layers,
+  Link2,
   Moon,
   Palette,
   RotateCcw,
+  Share2,
   Sparkles,
   Sun,
   Type,
@@ -107,6 +109,7 @@ export function CalendarStudio() {
   const [activeTab, setActiveTab] = useState<'week1' | 'week2' | 'repo'>('week1');
   const [repoFilter, setRepoFilter] = useState<'all' | 'collages' | 'single'>('all');
   const [activeCollageSlot, setActiveCollageSlot] = useState<number>(0);
+  const [showShareBar, setShowShareBar] = useState<boolean>(false);
   const [selectedPostId, setSelectedPostId] = useState<string>(ALL_POSTS[0].id);
   const [selectedFormatId, setSelectedFormatId] = useState<PosterFormatId>('ig-square');
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformKey>('linkedin');
@@ -326,6 +329,11 @@ export function CalendarStudio() {
   const platformData = currentPost.platforms[selectedPlatform];
   const activeCaption =
     currentCustom.captionOverrides?.[selectedPlatform] ?? platformData.caption;
+
+  const getPostShareUrl = (postId: string) => {
+    if (typeof window !== 'undefined') return `${window.location.origin}/p/${postId}`;
+    return `/p/${postId}`;
+  };
 
   const handleCopy = async (text: string, key: string) => {
     try {
@@ -628,9 +636,24 @@ export function CalendarStudio() {
                           : 'border-[#17152B]/8 bg-[#FAF9FE] hover:border-[#6B2FF5]/35 hover:bg-white'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="truncate text-[10px] font-extrabold text-[#6B2FF5]">
-                          {post.dateDisplay}
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="truncate text-[10px] font-extrabold text-[#6B2FF5]">
+                        {post.dateDisplay}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <span
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCopy(getPostShareUrl(post.id), `card_share_${post.id}`);
+                          }}
+                          title={`Copy share link /p/${post.id}`}
+                          className="rounded p-0.5 text-[#64607D] opacity-70 transition hover:bg-[#ECE9F8] hover:text-[#6B2FF5] hover:opacity-100"
+                        >
+                          {copiedKey === `card_share_${post.id}` ? (
+                            <Check className="h-3 w-3 text-emerald-600" />
+                          ) : (
+                            <Link2 className="h-3 w-3" />
+                          )}
                         </span>
                         <span
                           className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
@@ -642,6 +665,7 @@ export function CalendarStudio() {
                           {isCollage ? c.collageLayout.replace('collage-', '') + 'P' : 'No Date'}
                         </span>
                       </div>
+                    </div>
                       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-[#17152B]/5">
                         {isCollage && c.collagePhotoIds?.length >= 2 ? (
                           <div className="grid h-full w-full grid-cols-2 gap-[1.5px] bg-[#17152B]/20">
@@ -722,11 +746,27 @@ export function CalendarStudio() {
                           )}
                           {post.slot}
                         </span>
-                        <span
-                          onClick={(e) => cycleStatus(post.id, e)}
-                          title={`Status: ${c.status} (click to change)`}
-                          className={`h-2 w-2 rounded-full ${dotColor}`}
-                        />
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCopy(getPostShareUrl(post.id), `card_share_${post.id}`);
+                            }}
+                            title={`Copy share link /p/${post.id}`}
+                            className="rounded p-0.5 text-[#64607D] opacity-65 transition hover:bg-[#ECE9F8] hover:text-[#6B2FF5] hover:opacity-100"
+                          >
+                            {copiedKey === `card_share_${post.id}` ? (
+                              <Check className="h-3 w-3 text-emerald-600" />
+                            ) : (
+                              <Link2 className="h-3 w-3" />
+                            )}
+                          </span>
+                          <span
+                            onClick={(e) => cycleStatus(post.id, e)}
+                            title={`Status: ${c.status} (click to change)`}
+                            className={`h-2 w-2 rounded-full ${dotColor}`}
+                          />
+                        </div>
                       </div>
 
                       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-[#17152B]/5">
@@ -814,6 +854,18 @@ export function CalendarStudio() {
                     </div>
                   )}
 
+                  <button
+                    onClick={() => setShowShareBar((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                      showShareBar
+                        ? 'border-[#6B2FF5] bg-[#6B2FF5] text-white'
+                        : 'border-[#6B2FF5]/30 bg-[#ECE9F8]/70 text-[#6B2FF5] hover:bg-[#ECE9F8]'
+                    }`}
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    Share
+                  </button>
+
                   <div className="flex rounded-xl bg-[#F6F5FB] p-1">
                     <button
                       onClick={() => setStudioView('single')}
@@ -840,6 +892,57 @@ export function CalendarStudio() {
                   </div>
                 </div>
               </div>
+
+              {/* Minimal Individual Post Share Bar */}
+              {showShareBar && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#6B2FF5]/20 bg-[#ECE9F8]/55 px-3.5 py-2.5">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <Link2 className="h-4 w-4 shrink-0 text-[#6B2FF5]" />
+                    <code className="truncate rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-[#17152B] ring-1 ring-[#17152B]/10">
+                      {getPostShareUrl(currentPost.id)}
+                    </code>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      onClick={() =>
+                        handleCopy(getPostShareUrl(currentPost.id), `share_bar_${currentPost.id}`)
+                      }
+                      className="inline-flex items-center gap-1 rounded-xl bg-[#17152B] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#2a254d]"
+                    >
+                      {copiedKey === `share_bar_${currentPost.id}` ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                          Copied!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy Link
+                        </>
+                      )}
+                    </button>
+                    <a
+                      href={`/p/${currentPost.id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-[11px] font-bold text-[#6B2FF5] ring-1 ring-[#6B2FF5]/25 transition hover:bg-[#6B2FF5] hover:text-white"
+                    >
+                      Open
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(
+                        `${currentCustom.headline} — Infinio × GITEX Global 2026\n${getPostShareUrl(currentPost.id)}`
+                      )}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700"
+                    >
+                      WhatsApp
+                    </a>
+                  </div>
+                </div>
+              )}
 
               {studioView === 'single' ? (
                 <>
@@ -964,6 +1067,18 @@ export function CalendarStudio() {
                   <h3 className="text-sm font-bold text-[#17152B]">Fine-Tune Poster</h3>
                 </div>
                 <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setShowShareBar((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                      showShareBar
+                        ? 'border-[#6B2FF5] bg-[#6B2FF5] text-white'
+                        : 'border-[#6B2FF5]/30 bg-[#ECE9F8]/70 text-[#6B2FF5] hover:bg-[#ECE9F8]'
+                    }`}
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    Share
+                  </button>
+
                   <div className="flex rounded-xl bg-[#F6F5FB] p-1">
                     <button
                       onClick={() => setEditorTab('style')}
